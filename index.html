@@ -71,6 +71,17 @@
   .search-box button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;color:var(--ink-soft);font-size:14px;padding:4px 6px;}
   .btn-export{width:100%;background:#fff;color:#217346;font-weight:700;font-size:13px;padding:12px;border:1px solid #217346;border-radius:var(--radius);margin-bottom:6px;}
   .btn-export:disabled{opacity:.6;}
+  .space-card{margin:6px 0 14px;padding:14px;}
+  .space-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;}
+  .space-top span{font-family:'Space Mono',monospace;font-size:12px;color:var(--ink-soft);text-align:right;}
+  .space-bar{height:10px;background:#ECEBE6;border-radius:5px;overflow:hidden;margin:8px 0 6px;}
+  .space-bar div{height:100%;width:0;background:var(--ok);transition:width .4s;}
+  .space-bar div.mid{background:#D99A00;}
+  .space-bar div.high{background:var(--warn);}
+  .space-alert{margin-top:8px;background:var(--warn);color:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:2px;position:relative;z-index:1;display:none;}
+  .see-photos{margin-top:10px;width:100%;}
+  .entry-meta.archived{color:var(--ink-soft);font-size:12px;}
+  .btn-save.danger{background:var(--warn);}
   .entry{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ikea-blue);border-radius:var(--radius);padding:13px 14px;margin-bottom:10px;}
   .entry-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
   .entry-num{font-family:'Space Mono',monospace;font-weight:700;font-size:14px;word-break:break-all;}
@@ -128,7 +139,8 @@
     <h1 id="hTitle">Control de despacho</h1>
     <p>Despacho · Registro y control</p>
     <p class="shared-note" id="syncNote">Datos compartidos con todo el equipo</p>
-    <p class="shared-note">v2026-12-01-fotos-por-pallet</p>
+    <p class="shared-note">v2026-12-01-espacio</p>
+    <div class="space-alert" id="spaceAlert"></div>
   </header>
   <nav class="tabs">
     <button class="tab-btn active" id="tab1">Control de despacho</button>
@@ -181,6 +193,19 @@
     </div>
     <button type="button" class="btn-export" id="exportBtn1">📊 Exportar a Excel (con fotos)</button>
     <div class="scan-status" id="exportStatus1"></div>
+    <div class="form-card space-card">
+      <div class="space-top"><b>Espacio usado en Firebase</b><span id="spaceTxt">calculando…</span></div>
+      <div class="space-bar"><div id="spaceFill"></div></div>
+      <div class="hint" id="spaceHint"></div>
+      <details class="sum" id="freeBox"><summary>Respaldar y liberar espacio</summary>
+        <div class="hint" style="margin:8px 0 12px;">1) Elige hasta qué fecha. 2) Descarga el Excel de respaldo con todas las fotos y guárdalo. 3) Libera el espacio: se borran de Firebase <b>solo las fotos</b> de esos despachos; los datos (ruta, conductor, pallets, ISOS, LPN) se mantienen.</div>
+        <div class="field"><label for="freeDate">Despachos anteriores al</label><input type="date" id="freeDate"></div>
+        <div class="hint" id="freeInfo" style="margin-bottom:10px;"></div>
+        <button type="button" class="btn-export" id="freeExport">1) Descargar respaldo Excel</button>
+        <button type="button" class="btn-save danger" id="freeBtn" disabled>2) Liberar espacio</button>
+        <div class="scan-status" id="freeStatus"></div>
+      </details>
+    </div>
     <div id="log"></div>
   </main>
 
@@ -1012,6 +1037,7 @@ async function enqueue(op) {
 function convertOp(op) {
   const parts = op.path.split('/'), col = parts[1], key = parts[2];
   const now = new Date().toISOString();
+  if (op.method === 'ARCHDEL') return { method: 'DELETE', path: op.path };   // foto ya respaldada en Excel
   if (op.method === 'DELETE') {
     if (col === 'fotos') return null;                                  // las fotos se conservan
     if (col === 'despachos') return { method: 'PATCH', path: op.path, body: { eliminado: true, eliminadoTs: now } };
@@ -1071,6 +1097,13 @@ async function getPhoto(id) {
   if (pend) { photoCache[id] = pend.body; return pend.body; }
   try { const v = await fb('GET', '/fotos/' + id); if (v) { photoCache[id] = v; return v; } } catch (e) {}
   return null;
+}
+// Para respaldos: distingue "no existe" (null) de "sin conexión" (lanza error)
+async function getPhotoStrict(pid) {
+  if (photoCache[pid]) return photoCache[pid];
+  const pend = queue.find(o => o.path === '/fotos/' + pid && o.method === 'PUT');
+  if (pend) return pend.body;
+  return await fb('GET', '/fotos/' + pid);
 }
 function compressFile(file) {
   return new Promise((resolve, reject) => {
@@ -1358,7 +1391,7 @@ $('saveBtn').addEventListener('click', () => {
   if (missing.length) return setStatus(st, 'Faltan ' + missing.length + ' foto(s): ' + missing.slice(0, 6).join(', ') + (missing.length > 6 ? '…' : '') + '.', 'err');
 
   const id = newId('desp');
-  const rec = { id, ts: new Date().toISOString(), ruta, conductor, pallets: Number(nums[0]), isos: Number(nums[1]), lpn: Number(nums[2]), palletsIso: pIso, fotos: {} };
+  const rec = { id, ts: new Date().toISOString(), ruta, conductor, pallets: Number(nums[0]), isos: Number(nums[1]), lpn: Number(nums[2]), palletsIso: pIso, fotos: {}, bytes: 1500 + slots.reduce((a, s) => a + String(fotos[s.key] || '').length, 0) };
   slots.forEach(s => {
     const pid = id + '-' + s.key;
     rec.fotos[s.key] = pid; cachePhoto(pid, fotos[s.key]);
@@ -1368,7 +1401,7 @@ $('saveBtn').addEventListener('click', () => {
   enqueue({ method: 'PUT', path: '/despachos/' + id, body: rec });
   fotos = {}; palletsIso = {}; DRAFT_FIELDS.forEach(k => $(k).value = '');
   clearDraft();
-  renderSlots(); renderLog(); updateSyncNote();
+  renderSlots(); renderLog(); updateSyncNote(); renderSpace();
   setStatus(st, 'Despacho guardado.', 'ok');
 });
 
@@ -1388,14 +1421,29 @@ function renderLog() {
       </div>
       <div class="entry-meta">🚚 ${esc(r.conductor)}</div>
       <span class="pill">Pallets: ${esc(r.pallets)}</span><span class="pill">ISOS: ${esc(r.isos)}</span><span class="pill">LPN: ${esc(r.lpn)}</span>${r.palletsIso ? `<div class="entry-meta">Pallets por ISO: ${Object.keys(r.palletsIso).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3))).map(k => 'ISO ' + esc(k.slice(3)) + ': ' + esc(r.palletsIso[k])).join(' · ')}</div>` : ''}
-      <div class="thumbs">${Object.keys(r.fotos || {}).map(k => `<div class="thumb"><img class="loading" data-pid="${esc(r.fotos[k])}" alt="${esc(slotMeta(k).short)}"><span>${esc(slotMeta(k).short)}</span></div>`).join('')}</div>
+      ${photosBlock(r)}
     </div>`).join('');
-  document.querySelectorAll('#log img[data-pid]').forEach(img => {
-    const pid = img.dataset.pid; if (!pid) return;
-    getPhoto(pid).then(u => { if (u) { img.src = u; img.classList.remove('loading'); } });
+  openThumbs.forEach(id => loadThumbs(id));
+}
+// Las fotos del historial se descargan solo al pedirlas (ahorra la descarga mensual de Firebase)
+const openThumbs = new Set();
+function photosBlock(r) {
+  const n = Object.keys(r.fotos || {}).length;
+  if (r.fotosArchivadas) return `<div class="entry-meta archived">📦 Fotos archivadas el ${esc(fmtTs(r.archivadoTs).slice(0, 10))}: están en el Excel de respaldo.</div>`;
+  if (!n) return '';
+  const open = openThumbs.has(r.id);
+  return `<button type="button" class="btn-secondary see-photos" data-see="${esc(r.id)}">${open ? 'Ocultar fotos' : 'Ver fotos (' + n + ')'}</button>
+      <div class="thumbs" data-th="${esc(r.id)}"${open ? '' : ' hidden'}>${open ? Object.keys(r.fotos).map(k => `<div class="thumb"><img class="loading" data-pid="${esc(r.fotos[k])}" alt="${esc(slotMeta(k).short)}"><span>${esc(slotMeta(k).short)}</span></div>`).join('') : ''}</div>`;
+}
+function loadThumbs(id) {
+  const box = document.querySelector('#log [data-th="' + CSS.escape(id) + '"]'); if (!box) return;
+  box.querySelectorAll('img[data-pid]').forEach(img => {
+    getPhoto(img.dataset.pid).then(u => { if (u) { img.src = u; img.classList.remove('loading'); } else { img.classList.remove('loading'); img.alt = 'Sin foto'; } });
   });
 }
 $('log').addEventListener('click', e => {
+  const sb = e.target.closest('[data-see]');
+  if (sb) { const id = sb.dataset.see; if (openThumbs.has(id)) openThumbs.delete(id); else openThumbs.add(id); renderLog(); return; }
   const b = e.target.closest('[data-del]'); if (!b) return;
   const id = b.dataset.del; const r = despachos[id];
   if (!confirm('¿Eliminar este despacho' + (r ? ' (ruta ' + r.ruta + ')' : '') + '?')) return;
@@ -1523,6 +1571,11 @@ async function refreshRemote() {
     const [d, r] = await Promise.all([fb('GET', '/despachos'), fb('GET', '/resumenes')]);
     const pendingIds = new Set(queue.filter(o => o.path.startsWith('/despachos/')).map(o => o.path.split('/')[2]));
     const nd = {};
+    const all = {};
+    Object.values(d || {}).forEach(x => { if (x && x.id) all[x.id] = x; });
+    Object.values(remoteAll).forEach(x => { if (pendingIds.has(x.id)) all[x.id] = Object.assign({}, all[x.id], x); });
+    Object.values(despachos).forEach(x => { if (pendingIds.has(x.id)) all[x.id] = Object.assign({}, all[x.id], x); });
+    remoteAll = all; remoteLoaded = true;
     Object.values(d || {}).forEach(x => { if (x && x.id && !x.eliminado && !deletedIds.has(x.id)) nd[x.id] = x; });
     Object.values(despachos).forEach(x => { if (pendingIds.has(x.id)) nd[x.id] = x; });
     despachos = nd; lsSet('projects-despachos', despachos);
@@ -1536,7 +1589,7 @@ async function refreshRemote() {
       else if (resumenes[k]) nr[k] = mergeRes(nr[k], resumenes[k]);
     });
     resumenes = nr; lsSet('projects-resumenes', resumenes);
-    renderLog(); renderRes();
+    renderLog(); renderRes(); renderSpace();
   } catch (e) { /* sin conexión: se muestran datos locales */ }
 }
 
@@ -1547,39 +1600,138 @@ function download(bytes, name) {
   const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
 }
+const ORDER_KEY = k => { const mp = /^iso(\d+)_p(\d+)_lado([A-D])$/.exec(k); if (mp) return [1, +mp[1] * 1000 + +mp[2], mp[3]]; const m = /^iso(\d+)_lado([A-D])$/.exec(k); if (m) return [1, +m[1] * 1000, m[2]]; const m2 = /^lado([A-D])$/.exec(k); if (m2) return [0, 0, m2[1]]; return [2, k === 'docRecepcion' ? 0 : 1, '']; };
+// strict: para respaldos; si falta conexión se cancela en vez de generar un Excel sin fotos
+async function buildDespachosExcel(list, st, strict) {
+  const rows = [];
+  const keySet = new Set(); list.forEach(r => { if (!r.fotosArchivadas) Object.keys(r.fotos || {}).forEach(k => keySet.add(k)); });
+  const exportKeys = [...keySet].sort((a, b) => { const x = ORDER_KEY(a), y = ORDER_KEY(b); return x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); });
+  const maxIso = list.reduce((m, r) => Math.max(m, Object.keys(r.palletsIso || {}).length), 0);
+  let fotosOk = 0, fotosNo = 0;
+  for (let i = 0; i < list.length; i++) {
+    setStatus(st, 'Preparando fotos... ' + (i + 1) + '/' + list.length);
+    const r = list[i];
+    const row = { fecha: fmtTs(r.ts), ruta: r.ruta, conductor: r.conductor, pallets: r.pallets, isos: r.isos, lpn: r.lpn,
+      estado: r.eliminado ? 'Eliminado' : 'Activo', fotosEst: r.fotosArchivadas ? 'Archivadas ' + fmtTs(r.archivadoTs).slice(0, 10) : 'En Firebase' };
+    for (let n = 1; n <= maxIso; n++) row['piso' + n] = r.palletsIso ? r.palletsIso['iso' + n] : '';
+    const fk = r.fotosArchivadas ? {} : (r.fotos || {});
+    const urls = await Promise.all(exportKeys.map(k => fk[k] ? (strict ? getPhotoStrict(fk[k]) : getPhoto(fk[k])) : null));
+    exportKeys.forEach((k, n) => { row[k] = ''; if (urls[n]) { row[k + '_dataUrl'] = urls[n]; fotosOk++; } else if (fk[k]) fotosNo++; });
+    rows.push(row);
+  }
+  const columns = [
+    { key: 'fecha', header: 'Fecha y hora', width: 20 }, { key: 'ruta', header: 'Número de ruta', width: 16 },
+    { key: 'conductor', header: 'Nombre de conductor', width: 24 },
+    { key: 'pallets', header: 'Pallets cargados', width: 14, type: 'number' }, { key: 'isos', header: 'Cantidad de ISOS', width: 14, type: 'number' }, { key: 'lpn', header: 'Total LPN', width: 12, type: 'number' }
+  ].concat(Array.from({ length: maxIso }, (_, n) => ({ key: 'piso' + (n + 1), header: 'Pallets ISO ' + (n + 1), width: 13, type: 'number' })))
+   .concat(strict ? [{ key: 'estado', header: 'Estado', width: 11 }] : [])
+   .concat([{ key: 'fotosEst', header: 'Fotos', width: 20 }])
+   .concat(exportKeys.map(k => ({ key: k, header: slotMeta(k).label, width: 17 })));
+  const bytes = XlsxBuilder.build([{ name: 'Control de despacho', columns, rows, imageKeys: exportKeys }], 'Projects');
+  return { bytes, rows: rows.length, fotosOk, fotosNo };
+}
 $('exportBtn1').addEventListener('click', async () => {
   const st = $('exportStatus1'), btn = $('exportBtn1');
   const list = sortedDespachos().slice().reverse();
   if (!list.length) return setStatus(st, 'No hay despachos para exportar.', 'err');
   btn.disabled = true;
   try {
-    const rows = [];
-    const keySet = new Set(); list.forEach(r => Object.keys(r.fotos || {}).forEach(k => keySet.add(k)));
-    const order = k => { const mp = /^iso(\d+)_p(\d+)_lado([A-D])$/.exec(k); if (mp) return [1, +mp[1] * 1000 + +mp[2], mp[3]]; const m = /^iso(\d+)_lado([A-D])$/.exec(k); if (m) return [1, +m[1] * 1000, m[2]]; const m2 = /^lado([A-D])$/.exec(k); if (m2) return [0, 0, m2[1]]; return [2, k === 'docRecepcion' ? 0 : 1, '']; };
-    const exportKeys = [...keySet].sort((a, b) => { const x = order(a), y = order(b); return x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); });
-    const maxIso = list.reduce((m, r) => Math.max(m, Object.keys(r.palletsIso || {}).length), 0);
-    for (let i = 0; i < list.length; i++) {
-      setStatus(st, 'Preparando fotos... ' + (i + 1) + '/' + list.length);
-      const r = list[i];
-      const row = { fecha: fmtTs(r.ts), ruta: r.ruta, conductor: r.conductor, pallets: r.pallets, isos: r.isos, lpn: r.lpn };
-      for (let n = 1; n <= maxIso; n++) row['piso' + n] = r.palletsIso ? r.palletsIso['iso' + n] : '';
-      const keys = exportKeys;
-      const urls = await Promise.all(keys.map(k => (r.fotos || {})[k] ? getPhoto(r.fotos[k]) : null));
-      keys.forEach((k, n) => { row[k] = ''; if (urls[n]) row[k + '_dataUrl'] = urls[n]; });
-      rows.push(row);
-    }
-    const columns = [
-      { key: 'fecha', header: 'Fecha y hora', width: 20 }, { key: 'ruta', header: 'Número de ruta', width: 16 },
-      { key: 'conductor', header: 'Nombre de conductor', width: 24 },
-      { key: 'pallets', header: 'Pallets cargados', width: 14, type: 'number' }, { key: 'isos', header: 'Cantidad de ISOS', width: 14, type: 'number' }, { key: 'lpn', header: 'Total LPN', width: 12, type: 'number' }
-    ].concat(Array.from({ length: maxIso }, (_, n) => ({ key: 'piso' + (n + 1), header: 'Pallets ISO ' + (n + 1), width: 13, type: 'number' })))
-     .concat(exportKeys.map(k => ({ key: k, header: slotMeta(k).label, width: 17 })));
-    const bytes = XlsxBuilder.build([{ name: 'Control de despacho', columns, rows, imageKeys: exportKeys }], 'Projects');
-    download(bytes, 'control-despacho-' + todayIso() + '.xlsx');
-    setStatus(st, 'Excel generado (' + rows.length + ' despachos).', 'ok');
+    const out = await buildDespachosExcel(list, st, false);
+    download(out.bytes, 'control-despacho-' + todayIso() + '.xlsx');
+    setStatus(st, 'Excel generado (' + out.rows + ' despachos).', 'ok');
   } catch (e) { setStatus(st, 'No se pudo generar el Excel: ' + e.message, 'err'); }
   btn.disabled = false;
 });
+
+// ═════════════════ Espacio en Firebase (plan gratuito: 1 GB guardado) ═════════════════
+const DB_LIMIT = 1024 * 1024 * 1024, AVG_PHOTO = 85000, MAX_BACKUP = 250 * 1024 * 1024;
+let remoteAll = {}, remoteLoaded = false;
+function photoBytes(r) { if (r.fotosArchivadas) return 0; const n = Object.keys(r.fotos || {}).length; return r.bytes ? Math.max(0, r.bytes - 1500) : n * AVG_PHOTO; }
+function allRecords() { const a = Object.assign({}, remoteAll); Object.values(despachos).forEach(x => { if (!a[x.id]) a[x.id] = x; }); return Object.values(a); }
+function fmtSize(b) { return b >= 1024 * 1024 * 1024 ? (b / 1024 / 1024 / 1024).toFixed(2) + ' GB' : (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0) + ' MB'; }
+function renderSpace() {
+  const recs = allRecords();
+  let used = 0, approx = false;
+  recs.forEach(r => { used += photoBytes(r) + 1500; if (!r.bytes && !r.fotosArchivadas) approx = true; });
+  Object.values(resumenes).forEach(x => used += 300 * (x.items || []).length);
+  const pct = used / DB_LIMIT * 100;
+  const fill = $('spaceFill');
+  fill.style.width = Math.min(100, Math.max(1, pct)).toFixed(1) + '%';
+  fill.className = pct >= 90 ? 'high' : pct >= 70 ? 'mid' : '';
+  $('spaceTxt').textContent = (approx ? '≈ ' : '') + fmtSize(used) + ' de 1 GB (' + pct.toFixed(pct < 10 ? 1 : 0) + '%)';
+  const perDesp = recs.length ? used / recs.length : 0;
+  const left = perDesp ? Math.max(0, Math.floor((DB_LIMIT - used) / perDesp)) : 0;
+  $('spaceHint').className = 'hint' + (pct >= 70 ? ' bad' : '');
+  $('spaceHint').textContent = pct >= 90 ? '⚠ Espacio casi lleno. Respalda y libera espacio ahora: si se llena, la app deja de guardar.'
+    : pct >= 70 ? '⚠ Queda poco espacio' + (left > 0 ? ' (alcanza para unos ' + left + ' despachos más)' : '') + '. Respalda y libera espacio pronto.'
+    : (recs.length ? 'Alcanza para unos ' + left + ' despachos más, según el promedio actual.' : 'Plan gratuito de Firebase: 1 GB.') + (approx ? ' Estimado: los despachos antiguos no traen su tamaño exacto.' : '');
+  const al = $('spaceAlert');
+  if (pct >= 80) { al.style.display = 'block'; al.textContent = '⚠ Firebase al ' + pct.toFixed(0) + '%: respalda y libera espacio (Control de despacho → abajo).'; }
+  else al.style.display = 'none';
+  renderFreeInfo();
+}
+// Respaldar y liberar
+let backupOk = null;   // {ids, hasta}
+function freeCandidates() {
+  const d = $('freeDate').value; if (!d) return [];
+  const lim = new Date(d + 'T00:00:00').toISOString();
+  return allRecords().filter(r => r.ts && r.ts < lim && !r.fotosArchivadas && Object.keys(r.fotos || {}).length && !queue.some(o => o.path === '/despachos/' + r.id && o.method === 'PUT'))
+    .sort((a, b) => a.ts.localeCompare(b.ts));
+}
+function renderFreeInfo() {
+  const c = freeCandidates(), sz = c.reduce((a, r) => a + photoBytes(r), 0);
+  const el = $('freeInfo');
+  if (!remoteLoaded) { el.className = 'hint'; el.textContent = 'Conéctate a internet para calcular.'; return; }
+  if (!c.length) { el.className = 'hint'; el.textContent = 'No hay despachos con fotos antes de esa fecha.'; }
+  else if (sz > MAX_BACKUP) { el.className = 'hint bad'; el.textContent = c.length + ' despachos, ' + fmtSize(sz) + ' de fotos: es demasiado para un solo Excel. Elige una fecha anterior y hazlo por partes (máx. ' + fmtSize(MAX_BACKUP) + ').'; }
+  else { el.className = 'hint'; el.textContent = c.length + ' despachos (incluye eliminados), ' + fmtSize(sz) + ' de fotos. Recomendado: hacerlo desde un computador.'; }
+  if (backupOk && (backupOk.hasta !== $('freeDate').value)) { backupOk = null; }
+  $('freeBtn').disabled = !backupOk;
+}
+(function () { const d = new Date(); d.setDate(1); $('freeDate').value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-01'; })();
+$('freeDate').addEventListener('input', () => { backupOk = null; renderFreeInfo(); });
+$('freeExport').addEventListener('click', async () => {
+  const st = $('freeStatus'), btn = $('freeExport');
+  const c = freeCandidates(), sz = c.reduce((a, r) => a + photoBytes(r), 0);
+  if (!c.length) return setStatus(st, 'No hay despachos con fotos antes de esa fecha.', 'err');
+  if (sz > MAX_BACKUP) return setStatus(st, 'Demasiadas fotos para un solo Excel. Elige una fecha anterior.', 'err');
+  btn.disabled = true; backupOk = null; $('freeBtn').disabled = true;
+  try {
+    await refreshRemote();
+    const list = freeCandidates();
+    const out = await buildDespachosExcel(list, st, true);
+    download(out.bytes, 'respaldo-despachos-antes-de-' + $('freeDate').value + '.xlsx');
+    backupOk = { ids: list.map(r => r.id), hasta: $('freeDate').value };
+    setStatus(st, 'Respaldo descargado: ' + out.rows + ' despachos, ' + out.fotosOk + ' fotos' + (out.fotosNo ? ' (' + out.fotosNo + ' no estaban en Firebase)' : '') + '. Ábrelo y revisa que se vean las fotos antes de liberar.', 'ok');
+  } catch (e) {
+    setStatus(st, 'No se pudo generar el respaldo (' + e.message + '). Revisa la conexión e inténtalo de nuevo. No se borró nada.', 'err');
+  }
+  btn.disabled = false; renderFreeInfo();
+});
+$('freeBtn').addEventListener('click', async () => {
+  const st = $('freeStatus');
+  if (!backupOk) return;
+  const ids = new Set(backupOk.ids);
+  const list = allRecords().filter(r => ids.has(r.id) && !r.fotosArchivadas);
+  const sz = list.reduce((a, r) => a + photoBytes(r), 0);
+  if (!confirm('Se borrarán de Firebase las fotos de ' + list.length + ' despachos (' + fmtSize(sz) + ').\n\nSolo quedarán en el Excel de respaldo que descargaste. ¿Ya lo guardaste y revisaste?')) return;
+  const now = new Date().toISOString();
+  for (const r of list) {
+    for (const pid of Object.values(r.fotos || {})) {
+      await enqueue({ method: 'PUT', path: '/archivo/' + pid, body: true });
+      await enqueue({ method: 'ARCHDEL', path: '/fotos/' + pid });
+      delete photoCache[pid];
+    }
+    await enqueue({ method: 'PATCH', path: '/despachos/' + r.id, body: { fotosArchivadas: true, archivadoTs: now } });
+    const upd = Object.assign({}, r, { fotosArchivadas: true, archivadoTs: now });
+    remoteAll[r.id] = upd; if (despachos[r.id]) despachos[r.id] = upd;
+  }
+  lsSet('projects-despachos', despachos);
+  backupOk = null;
+  renderLog(); renderSpace();
+  setStatus(st, 'Listo: se liberaron ' + fmtSize(sz) + ' (' + list.length + ' despachos). Las fotos quedan en tu Excel de respaldo.', 'ok');
+});
+
 $('exportBtn2').addEventListener('click', () => {
   const st = $('exportStatus2');
   const dates = Object.keys(resumenes).sort();
@@ -1608,6 +1760,7 @@ $('exportBtn2').addEventListener('click', () => {
 renderSlots(); renderLog(); renderWork(); renderRes(); updateSyncNote();
 try { const t = sessionStorage.getItem('projects-tab'); if (t === '2') showTab(2); } catch (e) {}
 restoreDraft().then(renderSlots);
+renderSpace();
 queueReady.then(() => { updateSyncNote(); renderLog(); flushQueue().then(refreshRemote); });
 if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
 setInterval(() => { flushQueue().then(refreshRemote); }, 15000);
