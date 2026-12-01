@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Projects — Despacho</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ikea-blue:#0058A3;--ikea-blue-dark:#003D73;--ikea-yellow:#FFDB00;--paper:#F5F4F0;--card:#FFFFFF;--ink:#111;--ink-soft:#5C5C5C;--line:#DADADA;--warn:#C0431D;--warn-bg:#FBE9E2;--ok:#0A7B3E;--radius:2px;}
+  *{box-sizing:border-box;}
+  body{margin:0;}
+  html,body{background:var(--paper);color:var(--ink);font-family:'Inter',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+  .mono{font-family:'Space Mono',ui-monospace,Menlo,Consolas,monospace;}
+  .app{max-width:520px;margin:0 auto;min-height:100vh;background:var(--paper);padding-bottom:48px;}
+  header.top{background:var(--ikea-blue);padding:22px 20px 26px;position:relative;overflow:hidden;}
+  header.top::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;background:var(--ikea-blue-dark);transform:rotate(45deg);opacity:.5;}
+  .brandmark{display:inline-block;background:var(--ikea-yellow);color:var(--ikea-blue);font-family:'Archivo',Arial Black,Arial,sans-serif;font-weight:800;font-size:22px;letter-spacing:.5px;padding:4px 10px 2px;border-radius:1px;position:relative;z-index:1;}
+  .top h1{color:#fff;font-family:'Archivo',Arial,sans-serif;font-weight:700;font-size:20px;margin:14px 0 4px;position:relative;z-index:1;}
+  .top p{color:#CFE0F0;font-size:13px;margin:0;position:relative;z-index:1;}
+  .top .shared-note{margin-top:6px;font-size:11px;color:#9FC3E0;}
+  main{padding:18px 16px 0;}
+  .tabs{display:flex;background:var(--ikea-blue-dark);padding:0 16px;}
+  .tab-btn{flex:1;background:none;color:#B9D2E6;font-weight:700;font-size:13px;padding:12px 8px;border-bottom:3px solid transparent;}
+  .tab-btn.active{color:#fff;border-bottom-color:var(--ikea-yellow);}
+  .step-label{display:flex;align-items:center;gap:8px;font-family:'Space Mono',monospace;font-size:12px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:1px;margin:22px 0 8px;}
+  .step-num{width:20px;height:20px;background:var(--ikea-blue);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'Inter',sans-serif;}
+  button{font-family:inherit;cursor:pointer;border:none;}
+  .btn-primary{width:100%;background:var(--ikea-yellow);color:var(--ikea-blue-dark);font-weight:700;font-size:15px;padding:14px;border-radius:var(--radius);}
+  .btn-secondary{background:transparent;color:var(--ikea-blue);font-weight:600;font-size:13px;padding:13px 10px;border:1px solid var(--line);border-radius:var(--radius);}
+  .btn-primary:active,.btn-secondary:active{transform:translateY(1px);}
+  .form-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;}
+  label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-soft);font-weight:600;margin-bottom:6px;}
+  .field{margin-bottom:14px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  input[type=text],input[type=number],input[type=date],textarea{width:100%;border:1px solid var(--line);background:#FAFAF8;border-radius:var(--radius);padding:11px 12px;font-size:16px;font-family:'Space Mono',ui-monospace,Menlo,monospace;color:var(--ink);}
+  input:focus{outline:2px solid var(--ikea-blue);outline-offset:1px;background:#fff;}
+  .input-btn{display:flex;gap:8px;}
+  .input-btn .btn-secondary{flex:none;padding:0 14px;font-size:18px;}
+  .hint{font-size:11px;color:var(--ink-soft);margin-top:5px;}
+  .hint.bad{color:var(--warn);}
+  .req{color:var(--warn);}
+  .clock-box{border:1px solid var(--line);background:#FAFAF8;border-radius:var(--radius);padding:11px 12px;font-size:14px;font-family:'Space Mono',monospace;color:var(--ink-soft);}
+  .photo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .photo-slot{background:#FAFAF8;border:1px dashed var(--ikea-blue);border-radius:var(--radius);padding:0;overflow:hidden;text-align:center;color:var(--ikea-blue);font-weight:600;font-size:12px;min-height:96px;display:flex;flex-direction:column;}
+  .photo-slot .ps-label{padding:10px 6px;line-height:1.3;flex:1;display:flex;align-items:center;justify-content:center;}
+  .photo-slot img{width:100%;height:96px;object-fit:cover;display:none;}
+  .photo-slot.has-photo{border:1px solid var(--ok);background:#EAF3EC;color:var(--ok);}
+  .photo-slot.has-photo img{display:block;}
+  .photo-slot.has-photo .ps-label{flex:none;padding:6px;}
+  .photo-slot.wide{grid-column:span 2;}
+  .ps-group{grid-column:span 2;font-family:'Space Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--ink-soft);margin-top:6px;}
+  .btn-save{width:100%;background:var(--ikea-blue);color:#fff;font-weight:700;font-size:15px;padding:15px;border-radius:var(--radius);margin-top:4px;}
+  .btn-save:disabled{background:#9CB8CF;cursor:not-allowed;}
+  .scan-status{margin-top:10px;font-size:12px;font-family:'Space Mono',monospace;color:var(--ink-soft);min-height:16px;}
+  .scan-status.err{color:var(--warn);}
+  .scan-status.ok{color:var(--ok);}
+  .log-header{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 10px;}
+  .log-header h2{font-family:'Archivo',Arial,sans-serif;font-size:15px;margin:0;}
+  .log-count{font-family:'Space Mono',monospace;font-size:12px;color:var(--ink-soft);}
+  .search-box{position:relative;margin-bottom:14px;}
+  .search-box input{font-family:inherit;font-size:14px;background:var(--card);padding-right:36px;}
+  .search-box button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;color:var(--ink-soft);font-size:14px;padding:4px 6px;}
+  .btn-export{width:100%;background:#fff;color:#217346;font-weight:700;font-size:13px;padding:12px;border:1px solid #217346;border-radius:var(--radius);margin-bottom:6px;}
+  .btn-export:disabled{opacity:.6;}
+  .entry{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ikea-blue);border-radius:var(--radius);padding:13px 14px;margin-bottom:10px;}
+  .entry-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .entry-num{font-family:'Space Mono',monospace;font-weight:700;font-size:14px;word-break:break-all;}
+  .entry-date{font-size:11px;color:var(--ink-soft);font-family:'Space Mono',monospace;white-space:nowrap;margin-top:2px;}
+  .entry-meta{font-size:13px;margin-top:8px;line-height:1.5;}
+  .pill{display:inline-block;font-size:11px;font-weight:700;color:var(--ikea-blue);background:#E8F1F9;padding:3px 8px;border-radius:1px;margin:8px 6px 0 0;}
+  .pill.warn{color:var(--warn);background:var(--warn-bg);}
+  .pill.ok{color:var(--ok);background:#EAF3EC;}
+  .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;}
+  .thumb{position:relative;}
+  .thumb img{width:100%;height:80px;object-fit:cover;border-radius:var(--radius);background:#F0EFEB;display:block;border:1px solid var(--line);}
+  .thumb img.loading{background:repeating-linear-gradient(45deg,#F0EFEB,#F0EFEB 10px,#E8E7E2 10px,#E8E7E2 20px);}
+  .thumb span{display:block;font-size:10px;color:var(--ink-soft);margin-top:2px;text-align:center;}
+  .del-btn{background:none;color:#B5B5B5;font-size:11px;padding:2px 4px;text-decoration:underline;}
+  .empty{text-align:center;color:var(--ink-soft);font-size:13px;padding:30px 10px;border:1px dashed var(--line);border-radius:var(--radius);}
+  .chip-row{display:flex;gap:8px;}
+  .chip{flex:1;text-align:center;padding:13px 8px;border:1px solid var(--line);border-radius:var(--radius);font-size:15px;font-weight:700;color:var(--ink-soft);background:#FAFAF8;}
+  .chip.selected{background:#E8F1F9;border-color:var(--ikea-blue);color:var(--ikea-blue);}
+  .work-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);}
+  .work-item:last-child{border-bottom:none;}
+  .work-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ikea-yellow);color:var(--ikea-blue-dark);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+  .work-main{flex:1;min-width:0;}
+  .work-iso{font-family:'Space Mono',monospace;font-weight:700;font-size:14px;word-break:break-all;}
+  .work-sub{font-size:12px;color:var(--ink-soft);}
+  .totals{display:flex;gap:10px;margin:12px 0;}
+  .total-box{flex:1;background:#E8F1F9;padding:10px;text-align:center;border-radius:var(--radius);}
+  .total-box b{display:block;font-size:20px;color:var(--ikea-blue-dark);font-family:'Space Mono',monospace;}
+  .total-box small{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);}
+  details.sum summary{cursor:pointer;font-size:12px;color:var(--ikea-blue);font-weight:600;margin-top:10px;}
+  /* scanner overlay */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;}
+  .overlay.open{display:flex;}
+  .overlay .panel{background:var(--paper);width:100%;max-width:480px;padding:16px;border-radius:var(--radius);}
+  .panel h3{margin:0 0 10px;font-family:'Archivo',Arial,sans-serif;font-size:15px;}
+  .scan-frame{position:relative;width:100%;aspect-ratio:4/3;background:#0d0d0d;border-radius:var(--radius);overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
+  .scan-frame video{width:100%;height:100%;object-fit:cover;display:none;}
+  .scan-frame.active video{display:block;}
+  .scan-frame.active .scan-idle{display:none;}
+  .scan-idle{color:#8a8a8a;font-size:12px;text-align:center;padding:0 20px;font-family:'Space Mono',monospace;}
+  .guide-box{position:absolute;top:50%;left:50%;width:42%;aspect-ratio:1/1;transform:translate(-50%,-50%);border:3px dashed var(--ikea-yellow);border-radius:6px;display:none;box-shadow:0 0 0 999px rgba(0,0,0,.35);}
+  .scan-frame.active .guide-box{display:block;}
+  .scan-line{position:absolute;left:14px;right:14px;top:14px;height:2px;background:var(--warn);box-shadow:0 0 8px var(--warn);display:none;animation:sweep 1.6s ease-in-out infinite;}
+  .scan-frame.active .scan-line{display:block;}
+  @keyframes sweep{0%{top:14px;}50%{top:calc(100% - 16px);}100%{top:14px;}}
+  .scan-actions{display:flex;gap:10px;}
+  .zoom-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 10px;background:#FAFAF8;border:1px solid var(--line);border-radius:var(--radius);}
+  .zoom-row input[type=range]{flex:1;accent-color:var(--ikea-blue);}
+  .zoom-value{font-family:'Space Mono',monospace;font-size:12px;color:var(--ink-soft);min-width:34px;text-align:right;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brandmark">Projects</span>
+    <h1 id="hTitle">Control de despacho</h1>
+    <p>Despacho · Registro y control</p>
+    <p class="shared-note" id="syncNote">Datos compartidos con todo el equipo</p>
+    <p class="shared-note">v2026-12-01-sin-borrado</p>
+  </header>
+  <nav class="tabs">
+    <button class="tab-btn active" id="tab1">Control de despacho</button>
+    <button class="tab-btn" id="tab2">ISOS del día</button>
+  </nav>
+
+  <!-- ============ PESTAÑA 1 ============ -->
+  <main id="view1">
+    <div class="step-label"><span class="step-num">1</span> Datos del despacho</div>
+    <div class="form-card">
+      <div class="field">
+        <label>Fecha y hora</label>
+        <div class="clock-box" id="fechaDisplay"></div>
+        <div class="hint">Se registra automáticamente al guardar.</div>
+      </div>
+      <div class="field">
+        <label for="ruta">Número de ruta <span class="req">*</span></label>
+        <div class="input-btn">
+          <input type="text" id="ruta" placeholder="Ej: 4521" autocomplete="off">
+          <button type="button" class="btn-secondary" id="scanRuta" title="Leer QR">📷</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="conductor">Nombre de conductor <span class="req">*</span></label>
+        <input type="text" id="conductor" placeholder="Nombre y apellido" autocomplete="off">
+      </div>
+      <div class="row3">
+        <div class="field"><label for="pallets">Pallets <span class="req">*</span></label><input type="number" id="pallets" inputmode="numeric" min="0" step="1" placeholder="0"></div>
+        <div class="field"><label for="isos">ISOS <span class="req">*</span></label><input type="number" id="isos" inputmode="numeric" min="0" step="1" placeholder="0"></div>
+        <div class="field"><label for="lpn">Total LPN <span class="req">*</span></label><input type="number" id="lpn" inputmode="numeric" min="0" step="1" placeholder="0"></div>
+      </div>
+    </div>
+
+    <div class="step-label"><span class="step-num">2</span> Fotos obligatorias</div>
+    <div class="form-card">
+      <div class="photo-grid" id="photoGrid"></div>
+      <input type="file" id="fotoInput" accept="image/*" capture="environment" style="display:none;">
+      <div class="hint" id="fotoHint">Obligatorio: por cada ISO, 4 fotos de pallets (lados A–D); además, documento de recepción y camión despachado.</div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <button class="btn-save" id="saveBtn">Guardar despacho</button>
+      <div class="scan-status" id="saveStatus"></div>
+    </div>
+
+    <div class="log-header"><h2>Despachos registrados</h2><span class="log-count" id="logCount">0</span></div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Buscar por ruta o conductor...">
+      <button type="button" id="searchClear" style="display:none;">✕</button>
+    </div>
+    <button type="button" class="btn-export" id="exportBtn1">📊 Exportar a Excel (con fotos)</button>
+    <div class="scan-status" id="exportStatus1"></div>
+    <div id="log"></div>
+  </main>
+
+  <!-- ============ PESTAÑA 2 ============ -->
+  <main id="view2" style="display:none;">
+    <div class="step-label"><span class="step-num">1</span> Agregar ISO procesada</div>
+    <div class="form-card">
+      <div class="field">
+        <label for="isoNum">Núm de ISO <span class="req">*</span></label>
+        <div class="input-btn">
+          <input type="text" id="isoNum" placeholder="Número de ISO" autocomplete="off">
+          <button type="button" class="btn-secondary" id="scanIso" title="Leer QR">📷</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Tipo (selección múltiple) <span class="req">*</span></label>
+        <div class="chip-row" id="rmRow">
+          <div class="chip" data-v="Rm">Rm</div>
+          <div class="chip" data-v="Rx">Rx</div>
+        </div>
+        <div class="hint">Puedes marcar Rm, Rx o ambas.</div>
+      </div>
+      <div class="field">
+        <label for="isoUnits">Cant. unidades totales <span class="req">*</span></label>
+        <input type="number" id="isoUnits" inputmode="numeric" min="0" step="1" placeholder="0">
+      </div>
+      <button class="btn-primary" id="addIsoBtn">+ Agregar a la lista</button>
+      <div class="scan-status" id="addStatus"></div>
+    </div>
+
+    <div class="step-label"><span class="step-num">2</span> ISOS procesadas del día</div>
+    <div class="form-card">
+      <div class="field">
+        <label for="resDate">Fecha del resumen</label>
+        <input type="date" id="resDate">
+      </div>
+      <div id="workList"></div>
+      <div class="totals">
+        <div class="total-box"><b id="totIsos">0</b><small>ISOS</small></div>
+        <div class="total-box"><b id="totUnits">0</b><small>Unidades</small></div>
+      </div>
+      <button class="btn-save" id="saveResBtn">Guardar resumen del día</button>
+      <div class="scan-status" id="resStatus"></div>
+    </div>
+
+    <div class="log-header"><h2>Resúmenes guardados</h2><span class="log-count" id="resCount">0</span></div>
+    <button type="button" class="btn-export" id="exportBtn2">📊 Exportar a Excel</button>
+    <div class="scan-status" id="exportStatus2"></div>
+    <div id="resLog"></div>
+  </main>
+</div>
+
+<!-- Scanner overlay -->
+<div class="overlay" id="scanOverlay">
+  <div class="panel">
+    <h3 id="scanTitle">Leer código QR</h3>
+    <div class="scan-frame" id="scanFrame">
+      <video id="video" playsinline muted></video>
+      <div class="scan-idle">Cámara apagada.</div>
+      <div class="guide-box" id="guideBox"></div>
+      <div class="scan-line"></div>
+    </div>
+    <div class="zoom-row" id="zoomRow" style="display:none;">
+      <span>🔍</span>
+      <input type="range" id="zoomSlider" min="1" max="5" step="0.1" value="1">
+      <span class="zoom-value" id="zoomValue">1.0x</span>
+    </div>
+    <div class="scan-actions">
+      <button class="btn-secondary" id="captureBtnQr" style="flex:1;">Capturar foto</button>
+      <button class="btn-secondary" id="stopBtn" style="flex:1;">Cerrar</button>
+    </div>
+    <div class="scan-status" id="scanStatus"></div>
+    <div class="hint" style="margin-top:10px;">¿No lee? Escanea con la app Cámara, copia el texto y <button type="button" id="pasteBtn" style="background:none;color:var(--ikea-blue);text-decoration:underline;font-size:11px;padding:0;">pégalo aquí</button>.</div>
+  </div>
+</div>
+
+<script>
+const QRDecoder = (function () {
+  // GF(256)
+  const GF256_EXP = new Array(512);
+  const GF256_LOG = new Array(256).fill(0);
+  (function initGF256() {
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      GF256_EXP[i] = x; GF256_LOG[x] = i;
+      x <<= 1; if (x & 0x100) x ^= 0x11D;
+    }
+    for (let i = 255; i < 512; i++) GF256_EXP[i] = GF256_EXP[i - 255];
+  })();
+  function gfMul(a, b) { if (a === 0 || b === 0) return 0; return GF256_EXP[GF256_LOG[a] + GF256_LOG[b]]; }
+  function gfDiv(a, b) { if (a === 0) return 0; return GF256_EXP[(GF256_LOG[a] - GF256_LOG[b] + 255) % 255]; }
+  function gfPow(a, n) { if (n === 0) return 1; if (a === 0) return 0; return GF256_EXP[(GF256_LOG[a] * ((n % 255) + 255)) % 255]; }
+  function gfInv(a) { return GF256_EXP[(255 - GF256_LOG[a]) % 255]; }
+
+  // Polynomials, index 0 = highest degree
+  function polyDegree(p) { let i = 0; while (i < p.length - 1 && p[i] === 0) i++; return p.length - 1 - i; }
+  function polyNormalize(p) { let i = 0; while (i < p.length - 1 && p[i] === 0) i++; return p.slice(i); }
+  function polyIsZero(p) { return p.every(c => c === 0); }
+  function polyMul(p1, p2) {
+    if (polyIsZero(p1) || polyIsZero(p2)) return [0];
+    const result = new Array(p1.length + p2.length - 1).fill(0);
+    for (let i = 0; i < p1.length; i++) { if (p1[i] === 0) continue; for (let j = 0; j < p2.length; j++) result[i + j] ^= gfMul(p1[i], p2[j]); }
+    return polyNormalize(result);
+  }
+  function polyAdd(p1, p2) {
+    const len = Math.max(p1.length, p2.length);
+    const result = new Array(len).fill(0);
+    for (let i = 0; i < p1.length; i++) result[i + (len - p1.length)] ^= p1[i];
+    for (let i = 0; i < p2.length; i++) result[i + (len - p2.length)] ^= p2[i];
+    return polyNormalize(result);
+  }
+  function polyScale(p, scalar) { if (scalar === 0) return [0]; return p.map(c => gfMul(c, scalar)); }
+  function polyMulMonomial(p, degree, coef) {
+    if (coef === 0) return [0];
+    const result = new Array(p.length + degree).fill(0);
+    for (let i = 0; i < p.length; i++) result[i] = gfMul(p[i], coef);
+    return polyNormalize(result);
+  }
+  function polyEvalAt(poly, x) {
+    if (x === 0) return poly[poly.length - 1];
+    let result = poly[0];
+    for (let i = 1; i < poly.length; i++) result = gfMul(result, x) ^ poly[i];
+    return result;
+  }
+  function monomial(degree, coef) { if (coef === 0) return [0]; const arr = new Array(degree + 1).fill(0); arr[0] = coef; return arr; }
+
+  function runEuclid(a, b, R) {
+    let rLast = a, r = b, tLast = [0], t = [1];
+    while (polyDegree(r) >= Math.floor(R / 2)) {
+      const rLastLast = rLast, tLastLast = tLast;
+      rLast = r; tLast = t;
+      if (polyIsZero(rLast)) return null;
+      r = rLastLast;
+      let q = [0];
+      const dltInverse = gfInv(polyNormalize(rLast)[0]);
+      while (!polyIsZero(r) && polyDegree(r) >= polyDegree(rLast)) {
+        const degreeDiff = polyDegree(r) - polyDegree(rLast);
+        const scale = gfMul(polyNormalize(r)[0], dltInverse);
+        q = polyAdd(q, monomial(degreeDiff, scale));
+        r = polyAdd(r, polyMulMonomial(rLast, degreeDiff, scale));
+      }
+      t = polyAdd(polyMul(q, tLast), tLastLast);
+      if (polyDegree(r) >= polyDegree(rLast)) return null;
+    }
+    const sigmaTildeAtZero = t[t.length - 1];
+    if (sigmaTildeAtZero === 0) return null;
+    const inverse = gfInv(sigmaTildeAtZero);
+    return [polyScale(t, inverse), polyScale(r, inverse)];
+  }
+
+  function rsDecode(codewordsIn, numEC) {
+    const codewords = codewordsIn.slice();
+    const n = codewords.length;
+    const syndromeCoefs = new Array(numEC).fill(0);
+    let hasError = false;
+    for (let i = 0; i < numEC; i++) {
+      const val = polyEvalAt(codewords, gfPow(2, i));
+      syndromeCoefs[numEC - 1 - i] = val;
+      if (val !== 0) hasError = true;
+    }
+    if (!hasError) return codewords.slice(0, n - numEC);
+    const euclidResult = runEuclid(monomial(numEC, 1), syndromeCoefs, numEC);
+    if (!euclidResult) return null;
+    const [sigma, omega] = euclidResult;
+    const numErrors = polyDegree(sigma);
+    const errorLocations = [];
+    for (let v = 1; v < 256 && errorLocations.length < numErrors; v++) {
+      if (polyEvalAt(sigma, v) === 0) errorLocations.push(v);
+    }
+    if (errorLocations.length !== numErrors) return null;
+    const Xk = errorLocations.map(v => gfInv(v));
+    const s = Xk.length;
+    const magnitudes = new Array(s).fill(0);
+    for (let i = 0; i < s; i++) {
+      const xiInverse = gfInv(Xk[i]);
+      let denominator = 1;
+      for (let j = 0; j < s; j++) {
+        if (i !== j) denominator = gfMul(denominator, 1 ^ gfMul(Xk[j], xiInverse));
+      }
+      magnitudes[i] = gfMul(polyEvalAt(omega, xiInverse), gfInv(denominator));
+    }
+    const result = codewords.slice();
+    for (let i = 0; i < s; i++) {
+      const logXk = GF256_LOG[Xk[i]];
+      const position = n - 1 - logXk;
+      if (position < 0 || position >= n) return null;
+      result[position] ^= magnitudes[i];
+    }
+    for (let i = 0; i < numEC; i++) if (polyEvalAt(result, gfPow(2, i)) !== 0) return null;
+    return result.slice(0, n - numEC);
+  }
+
+  // Format info BCH(15,5)
+  const FORMAT_MASK = 0x5412;
+  const GEN = 0x537;
+  function bchRemainder(value) {
+    let v = value, msb = (v === 0) ? -1 : 31 - Math.clz32(v);
+    while (msb >= 10) { v ^= GEN << (msb - 10); msb = (v === 0) ? -1 : 31 - Math.clz32(v); }
+    return v;
+  }
+  function encodeFormat(data5) { const shifted = data5 << 10; return (shifted | bchRemainder(shifted)) ^ FORMAT_MASK; }
+  const ALL_FORMATS = []; for (let d = 0; d < 32; d++) ALL_FORMATS.push(encodeFormat(d));
+  function hamming(a, b) { let x = a ^ b, c = 0; while (x) { c += x & 1; x >>= 1; } return c; }
+  function decodeFormat(raw15) {
+    let bestDist = 99, bestData = -1;
+    for (let d = 0; d < 32; d++) { const dist = hamming(raw15, ALL_FORMATS[d]); if (dist < bestDist) { bestDist = dist; bestData = d; } }
+    if (bestDist > 3) return null;
+    return { data: bestData, ecLevel: (bestData >> 3) & 0x3, maskPattern: bestData & 0x7, distance: bestDist };
+  }
+
+  // Bit stream decode
+  const ALPHANUM_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+  class BitReader {
+    constructor(bytes) {
+      this.bits = [];
+      for (const b of bytes) for (let i = 7; i >= 0; i--) this.bits.push((b >> i) & 1);
+      this.pos = 0;
+    }
+    read(n) { let v = 0; for (let i = 0; i < n; i++) { v = (v << 1) | (this.bits[this.pos] || 0); this.pos++; } return v; }
+    hasMore() { return this.pos < this.bits.length; }
+    remaining() { return this.bits.length - this.pos; }
+  }
+  function charCountBits(mode, version) {
+    const range = version <= 9 ? 0 : (version <= 26 ? 1 : 2);
+    const table = { numeric: [10, 12, 14], alphanumeric: [9, 11, 13], byte: [8, 16, 16] };
+    return table[mode][range];
+  }
+  function decodeBits(dataBytes, version) {
+    const br = new BitReader(dataBytes);
+    let out = '';
+    while (br.hasMore()) {
+      if (br.remaining() < 4) break;
+      const mode = br.read(4);
+      if (mode === 0) break;
+      if (mode === 1) {
+        let remaining = br.read(charCountBits('numeric', version));
+        while (remaining > 0) {
+          if (remaining >= 3) { out += String(br.read(10)).padStart(3, '0'); remaining -= 3; }
+          else if (remaining === 2) { out += String(br.read(7)).padStart(2, '0'); remaining = 0; }
+          else { out += String(br.read(4)); remaining = 0; }
+        }
+      } else if (mode === 2) {
+        let remaining = br.read(charCountBits('alphanumeric', version));
+        while (remaining > 0) {
+          if (remaining >= 2) { const v = br.read(11); out += ALPHANUM_CHARS[Math.floor(v / 45)] + ALPHANUM_CHARS[v % 45]; remaining -= 2; }
+          else { out += ALPHANUM_CHARS[br.read(6)]; remaining = 0; }
+        }
+      } else if (mode === 4) {
+        const count = br.read(charCountBits('byte', version));
+        for (let i = 0; i < count; i++) out += String.fromCharCode(br.read(8));
+      } else break;
+    }
+    return out;
+  }
+
+  // Matrix / codeword geometry (Version 1 only, dimension 21)
+  const DIM = 21;
+  function isFunctionModule(row, col) {
+    if (row < 9 && col < 9) return true;
+    if (row < 9 && col >= DIM - 8) return true;
+    if (row >= DIM - 8 && col < 9) return true;
+    if (row === 6 || col === 6) return true;
+    return false;
+  }
+  const MASK_FNS = [
+    (r, c) => (r + c) % 2 === 0,
+    (r, c) => r % 2 === 0,
+    (r, c) => c % 3 === 0,
+    (r, c) => (r + c) % 3 === 0,
+    (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+    (r, c) => (r * c) % 2 + (r * c) % 3 === 0,
+    (r, c) => ((r * c) % 2 + (r * c) % 3) % 2 === 0,
+    (r, c) => ((r * c) % 3 + (r + c) % 2) % 2 === 0,
+  ];
+  function zigzagWalk(visit) {
+    let col = DIM - 1, row = DIM - 1, readingUp = true;
+    while (col > 0) {
+      if (col === 6) col--;
+      while (true) {
+        for (let c = 0; c < 2; c++) {
+          const currentCol = col - c;
+          if (!isFunctionModule(row, currentCol)) visit(row, currentCol);
+        }
+        row += readingUp ? -1 : 1;
+        if (row < 0 || row >= DIM) { row -= readingUp ? -1 : 1; readingUp = !readingUp; break; }
+      }
+      col -= 2;
+    }
+  }
+  const FORMAT_COORDS_A = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+  function formatCoordsB() {
+    const b = [];
+    for (let r = DIM - 1; r >= DIM - 7; r--) b.push([r, 8]);
+    for (let c = DIM - 8; c <= DIM - 1; c++) b.push([8, c]);
+    return b;
+  }
+  function readFormatInfo(m) {
+    let bitsA = 0, bitsB = 0;
+    FORMAT_COORDS_A.forEach(([r, c]) => { bitsA = (bitsA << 1) | m[r][c]; });
+    formatCoordsB().forEach(([r, c]) => { bitsB = (bitsB << 1) | m[r][c]; });
+    return { bitsA, bitsB };
+  }
+  function readCodewordsRaw(m, maskFn) {
+    const bits = [];
+    zigzagWalk((row, col) => { let bit = m[row][col]; if (bit === null || bit === undefined) bit = 0; if (maskFn(row, col)) bit ^= 1; bits.push(bit); });
+    const bytes = [];
+    for (let i = 0; i + 8 <= bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; bytes.push(b); }
+    return bytes;
+  }
+
+  // Image processing: binarize, locate finder patterns, sample grid
+  function binarize(gray, width, height) {
+    const hist = new Array(256).fill(0);
+    for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
+    const total = gray.length;
+    let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let sumB = 0, wB = 0, wF = 0, maxVar = 0, threshold = 128;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t]; if (wB === 0) continue;
+      wF = total - wB; if (wF === 0) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB, mF = (sum - sumB) / wF;
+      const varBetween = wB * wF * (mB - mF) * (mB - mF);
+      if (varBetween > maxVar) { maxVar = varBetween; threshold = t; }
+    }
+    const bin = new Uint8Array(width * height);
+    for (let i = 0; i < gray.length; i++) bin[i] = gray[i] <= threshold ? 1 : 0;
+    return bin;
+  }
+  function checkRatio(runs) {
+    if (runs.length < 5) return false;
+    const total = runs.reduce((a, b) => a + b, 0);
+    if (total < 7) return false;
+    const unit = total / 7, tolerance = unit * 0.6;
+    const expected = [1, 1, 3, 1, 1];
+    for (let i = 0; i < 5; i++) if (Math.abs(runs[i] - expected[i] * unit) > tolerance * expected[i]) return false;
+    return true;
+  }
+  function runsAlongRow(bin, width, row) {
+    const runs = []; let count = 1, color = bin[row * width]; const colors = [color];
+    for (let x = 1; x < width; x++) { const c = bin[row * width + x]; if (c === color) count++; else { runs.push(count); colors.push(c); color = c; count = 1; } }
+    runs.push(count);
+    return { runs, colors };
+  }
+  function runsAlongCol(bin, width, height, col) {
+    const runs = []; let count = 1, color = bin[col]; const colors = [color];
+    for (let y = 1; y < height; y++) { const c = bin[y * width + col]; if (c === color) count++; else { runs.push(count); colors.push(c); color = c; count = 1; } }
+    runs.push(count);
+    return { runs, colors };
+  }
+  function findFinderCentersHorizontal(bin, width, height) {
+    const candidates = [];
+    for (let row = 0; row < height; row++) {
+      const { runs, colors } = runsAlongRow(bin, width, row);
+      for (let i = 4; i < runs.length; i++) {
+        const cw = colors.slice(i - 4, i + 1), w = runs.slice(i - 4, i + 1);
+        if (cw[0] === 1 && cw[1] === 0 && cw[2] === 1 && cw[3] === 0 && cw[4] === 1 && checkRatio(w)) {
+          let sx = 0; for (let k = 0; k < i - 4; k++) sx += runs[k];
+          candidates.push({ x: sx + w[0] + w[1] + w[2] / 2, y: row, size: w[2] / 3 });
+        }
+      }
+    }
+    return candidates;
+  }
+  function clusterCandidates(candidates, mergeDist) {
+    const clusters = [];
+    for (const c of candidates) {
+      let found = false;
+      for (const cl of clusters) {
+        if (Math.hypot(cl.x / cl.n - c.x, cl.y / cl.n - c.y) < mergeDist) { cl.x += c.x; cl.y += c.y; cl.size += c.size; cl.n++; found = true; break; }
+      }
+      if (!found) clusters.push({ x: c.x, y: c.y, size: c.size, n: 1 });
+    }
+    return clusters.filter(cl => cl.n >= 3).map(cl => ({ x: cl.x / cl.n, y: cl.y / cl.n, size: cl.size / cl.n, votes: cl.n }));
+  }
+  function verifyVertical(bin, width, height, cand) {
+    const col = Math.round(cand.x);
+    if (col < 0 || col >= width) return null;
+    const { runs, colors } = runsAlongCol(bin, width, height, col);
+    for (let i = 4; i < runs.length; i++) {
+      const cw = colors.slice(i - 4, i + 1), w = runs.slice(i - 4, i + 1);
+      if (cw[0] === 1 && cw[1] === 0 && cw[2] === 1 && cw[3] === 0 && cw[4] === 1 && checkRatio(w)) {
+        let start = 0; for (let k = 0; k < i - 4; k++) start += runs[k];
+        const cy = start + w[0] + w[1] + w[2] / 2;
+        if (Math.abs(cy - cand.y) < cand.size * 4) return { x: cand.x, y: cy, size: (cand.size + w[2] / 3) / 2 };
+      }
+    }
+    return null;
+  }
+  function triangleScore(pts) {
+    const [a, b, c] = pts;
+    const d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+    const sides = [d(a, b), d(b, c), d(a, c)].sort((x, y) => x - y);
+    const [s1, s2, hyp] = sides;
+    if (s1 < 1 || s2 < 1) return null;
+    const legRatio = Math.abs(s1 - s2) / Math.max(s1, s2);
+    const hypRatio = Math.abs(hyp - s2 * Math.SQRT2) / (s2 * Math.SQRT2);
+    return legRatio + hypRatio;
+  }
+  function locateFinderPatterns(bin, width, height) {
+    const raw = findFinderCentersHorizontal(bin, width, height);
+    const clustered = clusterCandidates(raw, Math.max(4, width * 0.02));
+    const verified = clustered.map(c => verifyVertical(bin, width, height, c)).filter(Boolean);
+    if (verified.length < 3) return null;
+    const merged = [];
+    for (const v of verified) {
+      let found = false;
+      for (const m of merged) {
+        const mergeDist = Math.max(10, (m.size / m.n) * 3);
+        if (Math.hypot(m.x / m.n - v.x, m.y / m.n - v.y) < mergeDist) { m.x += v.x; m.y += v.y; m.size += v.size; m.n++; found = true; break; }
+      }
+      if (!found) merged.push({ x: v.x, y: v.y, size: v.size, n: 1 });
+    }
+    const points = merged.map(m => ({ x: m.x / m.n, y: m.y / m.n, size: m.size / m.n, votes: m.n })).sort((a, b) => b.votes - a.votes);
+    if (points.length < 3) return null;
+    const topN = points.slice(0, Math.min(8, points.length));
+    let best = null, bestScore = Infinity;
+    for (let i = 0; i < topN.length; i++)
+      for (let j = i + 1; j < topN.length; j++)
+        for (let k = j + 1; k < topN.length; k++) {
+          const triple = [topN[i], topN[j], topN[k]];
+          const score = triangleScore(triple);
+          if (score !== null && score < bestScore) { bestScore = score; best = triple; }
+        }
+    return best;
+  }
+  function identifyCorners(pts) {
+    const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+    const [a, b, c] = pts;
+    const dab = dist2(a, b), dbc = dist2(b, c), dac = dist2(a, c);
+    let topLeft, p1, p2;
+    if (dab >= dbc && dab >= dac) { topLeft = c; p1 = a; p2 = b; }
+    else if (dbc >= dab && dbc >= dac) { topLeft = a; p1 = b; p2 = c; }
+    else { topLeft = b; p1 = a; p2 = c; }
+    const cross = (p1.x - topLeft.x) * (p2.y - topLeft.y) - (p1.y - topLeft.y) * (p2.x - topLeft.x);
+    let topRight, bottomLeft;
+    if (cross > 0) { topRight = p1; bottomLeft = p2; } else { topRight = p2; bottomLeft = p1; }
+    return { topLeft, topRight, bottomLeft };
+  }
+  function affineFrom3Points(srcPts, dstPts) {
+    const [[x0, y0], [x1, y1], [x2, y2]] = srcPts;
+    const [[X0, Y0], [X1, Y1], [X2, Y2]] = dstPts;
+    const denom = x0 * (y1 - y2) - y0 * (x1 - x2) + (x1 * y2 - x2 * y1);
+    const a = (X0 * (y1 - y2) - y0 * (X1 - X2) + (X1 * y2 - X2 * y1)) / denom;
+    const b = (x0 * (X1 - X2) - X0 * (x1 - x2) + (x1 * X2 - x2 * X1)) / denom;
+    const c = (x0 * (y1 * X2 - y2 * X1) - y0 * (x1 * X2 - x2 * X1) + X0 * (x1 * y2 - x2 * y1)) / denom;
+    const d = (Y0 * (y1 - y2) - y0 * (Y1 - Y2) + (Y1 * y2 - Y2 * y1)) / denom;
+    const e = (x0 * (Y1 - Y2) - Y0 * (x1 - x2) + (x1 * Y2 - x2 * Y1)) / denom;
+    const f = (x0 * (y1 * Y2 - y2 * Y1) - y0 * (x1 * Y2 - x2 * Y1) + Y0 * (x1 * y2 - x2 * y1)) / denom;
+    return (x, y) => [a * x + b * y + c, d * x + e * y + f];
+  }
+
+  // Top-level entry point: pass a Canvas ImageData-like object ({data, width, height})
+  function decode(imageData) {
+    try {
+      const { data, width, height } = imageData;
+      const gray = new Uint8ClampedArray(width * height);
+      for (let i = 0; i < width * height; i++) {
+        const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+        gray[i] = (r * 0.299 + g * 0.587 + b * 0.114) | 0;
+      }
+      const bin = binarize(gray, width, height);
+      const found = locateFinderPatterns(bin, width, height);
+      if (!found) return null;
+      const { topLeft, topRight, bottomLeft } = identifyCorners(found);
+      const srcPts = [[3.5, 3.5], [DIM - 3.5, 3.5], [3.5, DIM - 3.5]];
+      const dstPts = [[topLeft.x, topLeft.y], [topRight.x, topRight.y], [bottomLeft.x, bottomLeft.y]];
+      const toImage = affineFrom3Points(srcPts, dstPts);
+      const sampled = [];
+      for (let r = 0; r < DIM; r++) {
+        sampled.push([]);
+        for (let c = 0; c < DIM; c++) {
+          const [px, py] = toImage(c + 0.5, r + 0.5);
+          const ix = Math.round(px), iy = Math.round(py);
+          sampled[r][c] = (ix >= 0 && ix < width && iy >= 0 && iy < height) ? bin[iy * width + ix] : 0;
+        }
+      }
+      const { bitsA, bitsB } = readFormatInfo(sampled);
+      const fmt = decodeFormat(bitsA) || decodeFormat(bitsB);
+      if (!fmt) return null;
+      const V1_DATA_CODEWORDS = { 0b01: 19, 0b00: 16, 0b11: 13, 0b10: 9 }; // L,M,Q,H
+      const maxData = V1_DATA_CODEWORDS[fmt.ecLevel];
+      const numEC = 26 - maxData;
+      const maskFn = MASK_FNS[fmt.maskPattern];
+      const codewords = readCodewordsRaw(sampled, maskFn);
+      const corrected = rsDecode(codewords.slice(0, 26), numEC);
+      if (!corrected) return null;
+      const text = decodeBits(corrected, 1);
+      if (!text) return null;
+      return text;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  return { decode };
+})();
+
+const XlsxBuilder = (function () {
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  const u16 = v => new Uint8Array([v & 255, (v >>> 8) & 255]);
+  const u32 = v => { v = v >>> 0; return new Uint8Array([v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]); };
+  function cat(arrs) { let n = 0; for (const a of arrs) n += a.length; const o = new Uint8Array(n); let p = 0; for (const a of arrs) { o.set(a, p); p += a.length; } return o; }
+  const enc = s => new TextEncoder().encode(s);
+
+  function buildZip(files) {
+    const local = [], central = []; let offset = 0;
+    for (const f of files) {
+      const nb = enc(f.name), d = f.data, crc = crc32(d), sz = d.length;
+      const lh = cat([u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(nb.length), u16(0), nb]);
+      local.push(lh, d);
+      central.push(cat([u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(nb.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset), nb]));
+      offset += lh.length + d.length;
+    }
+    const cd = cat(central), ld = cat(local);
+    return cat([ld, cd, cat([u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cd.length), u32(ld.length), u16(0)])]);
+  }
+
+  const esc = s => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+  function colL(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function dataUrlToBytes(u) { const b = atob((u.split(',')[1]) || ''); const o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+  const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const safeName = (n, i) => (String(n).replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31).trim()) || ('Hoja' + (i + 1));
+
+  // sheets: [{name, columns:[{key,header,width,type:'number'?}], rows:[...], imageKeys:[...]}]
+  function build(sheets, creator) {
+    creator = creator || 'Projects';
+    const files = [], media = [];
+    const nowIso = new Date().toISOString();
+    let picCounter = 0, drawingCount = 0;
+    const sheetInfo = [];
+
+    sheets.forEach((sh, si) => {
+      const cols = sh.columns, imgKeys = sh.imageKeys || [];
+      const lastCol = colL(cols.length - 1);
+      const hasImgs = imgKeys.length > 0 && sh.rows.some(r => imgKeys.some(k => r[k + '_dataUrl']));
+      let rowsXml = `<row r="1" ht="20" customHeight="1">` + cols.map((c, i) => `<c r="${colL(i)}1" t="inlineStr" s="1"><is><t>${esc(c.header)}</t></is></c>`).join('') + `</row>\n`;
+      sh.rows.forEach((row, ri) => {
+        const r = ri + 2;
+        const tall = hasImgs && imgKeys.some(k => row[k + '_dataUrl']);
+        rowsXml += `<row r="${r}"${tall ? ' ht="90" customHeight="1"' : ''}>` + cols.map((c, i) => {
+          if (imgKeys.indexOf(c.key) >= 0) return '';
+          const v = row[c.key];
+          if (v === '' || v == null) return '';
+          if (c.type === 'number' && v !== '' && !isNaN(Number(v))) return `<c r="${colL(i)}${r}" s="3"><v>${Number(v)}</v></c>`;
+          return `<c r="${colL(i)}${r}" t="inlineStr" s="2"><is><t>${esc(v)}</t></is></c>`;
+        }).join('') + `</row>\n`;
+      });
+      const colsXml = '<cols>' + cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width || 18}" customWidth="1"/>`).join('') + '</cols>';
+      let drawingId = 0, anchors = '', drawRels = '';
+      if (hasImgs) {
+        drawingId = ++drawingCount;
+        sh.rows.forEach((row, ri) => {
+          imgKeys.forEach(k => {
+            const du = row[k + '_dataUrl']; if (!du) return;
+            picCounter++;
+            const mname = `image${picCounter}.jpeg`;
+            media.push({ name: 'xl/media/' + mname, data: dataUrlToBytes(du) });
+            drawRels += `<Relationship Id="rIdImg${picCounter}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mname}"/>`;
+            const ci = cols.findIndex(c => c.key === k);
+            anchors += `
+<xdr:oneCellAnchor>
+  <xdr:from><xdr:col>${ci}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${ri + 1}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+  <xdr:ext cx="1000125" cy="1000125"/>
+  <xdr:pic>
+    <xdr:nvPicPr><xdr:cNvPr id="${picCounter + 1}" name="Foto${picCounter}"/><xdr:cNvPicPr/></xdr:nvPicPr>
+    <xdr:blipFill><a:blip r:embed="rIdImg${picCounter}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>
+    <xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1000125" cy="1000125"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>
+  </xdr:pic>
+  <xdr:clientData/>
+</xdr:oneCellAnchor>`;
+          });
+        });
+      }
+      files.push({ name: `xl/worksheets/sheet${si + 1}.xml`, data: enc(XML +
+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<dimension ref="A1:${lastCol}${sh.rows.length + 1}"/>
+<sheetViews><sheetView${si === 0 ? ' tabSelected="1"' : ''} workbookViewId="0"/></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+${colsXml}
+<sheetData>
+${rowsXml}</sheetData>${hasImgs ? '\n<drawing r:id="rIdDraw"/>' : ''}
+</worksheet>`) });
+      if (hasImgs) {
+        files.push({ name: `xl/worksheets/_rels/sheet${si + 1}.xml.rels`, data: enc(XML +
+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rIdDraw" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${drawingId}.xml"/>
+</Relationships>`) });
+        files.push({ name: `xl/drawings/drawing${drawingId}.xml`, data: enc(XML +
+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+${anchors}
+</xdr:wsDr>`) });
+        files.push({ name: `xl/drawings/_rels/drawing${drawingId}.xml.rels`, data: enc(XML +
+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+${drawRels}
+</Relationships>`) });
+      }
+      sheetInfo.push({ name: safeName(sh.name, si), drawingId });
+    });
+
+    const n = sheets.length;
+    let ct = XML + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Default Extension="jpeg" ContentType="image/jpeg"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+`;
+    sheetInfo.forEach((s, i) => { ct += `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>\n`; if (s.drawingId) ct += `<Override PartName="/xl/drawings/drawing${s.drawingId}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>\n`; });
+    ct += `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>`;
+    files.unshift(
+      { name: '[Content_Types].xml', data: enc(ct) },
+      { name: '_rels/.rels', data: enc(XML + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>`) },
+      { name: 'docProps/core.xml', data: enc(XML + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<dc:creator>${esc(creator)}</dc:creator>
+<dcterms:created xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:created>
+<dcterms:modified xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:modified>
+</cp:coreProperties>`) },
+      { name: 'docProps/app.xml', data: enc(XML + `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
+<Application>${esc(creator)}</Application>
+<DocSecurity>0</DocSecurity>
+<ScaleCrop>false</ScaleCrop>
+<HeadingPairs><vt:vector size="2" baseType="variant"><vt:variant><vt:lpstr>Worksheets</vt:lpstr></vt:variant><vt:variant><vt:i4>${n}</vt:i4></vt:variant></vt:vector></HeadingPairs>
+<TitlesOfParts><vt:vector size="${n}" baseType="lpstr">${sheetInfo.map(s => `<vt:lpstr>${esc(s.name)}</vt:lpstr>`).join('')}</vt:vector></TitlesOfParts>
+</Properties>`) },
+      { name: 'xl/workbook.xml', data: enc(XML + `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets>${sheetInfo.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>
+</workbook>`) },
+      { name: 'xl/_rels/workbook.xml.rels', data: enc(XML + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+${sheetInfo.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('\n')}
+<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`) },
+      { name: 'xl/styles.xml', data: enc(XML + `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0058A3"/></patternFill></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="4">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`) }
+    );
+    return buildZip(files.concat(media));
+  }
+  return { build };
+})();
+
+// ═════════════════ Utilidades ═════════════════
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+function todayIso() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function fmtDateIso(iso) { const p = String(iso).split('-'); return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : iso; }
+function fmtTs(ts) { try { return new Date(ts).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (e) { return ts; } }
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+function newId(p) { return p + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7); }
+
+const FIREBASE_URL = 'https://ikea-d5bc3-default-rtdb.firebaseio.com';
+const ROOT = FIREBASE_URL + '/projects';
+const SIDES = ['A', 'B', 'C', 'D'];
+const EXTRA_SLOTS = [
+  { key: 'docRecepcion', label: 'Documento de recepción de transporte', short: 'Doc. recepción', wide: true },
+  { key: 'camion', label: 'Camión despachado', short: 'Camión', wide: true }
+];
+// Fotos de pallets: un juego Lado A-D por cada ISO (cantidad de ISOS del despacho)
+function palletSlots(n) {
+  const out = [];
+  for (let i = 1; i <= n; i++) SIDES.forEach(l => out.push({ key: 'iso' + i + '_lado' + l, label: 'ISO ' + i + ' — Lado ' + l, short: 'ISO ' + i + ' · ' + l, group: i }));
+  return out;
+}
+const MAX_ISOS = 60;
+function isosCount() { const n = parseInt($('isos').value, 10); return n > 0 ? Math.min(n, MAX_ISOS) : 0; }
+function currentSlots() { return palletSlots(isosCount()).concat(EXTRA_SLOTS); }
+function slotMeta(key) {
+  const m = /^iso(\d+)_lado([A-D])$/.exec(key);
+  if (m) return { label: 'ISO ' + m[1] + ' — Lado ' + m[2], short: 'ISO ' + m[1] + ' · ' + m[2] };
+  const m2 = /^lado([A-D])$/.exec(key);
+  if (m2) return { label: 'Pallets — Lado ' + m2[1], short: 'Lado ' + m2[1] };
+  const e = EXTRA_SLOTS.find(x => x.key === key);
+  return e ? e : { label: key, short: key };
+}
+
+// ═════════════════ Sincronización (Firebase REST + cola) ═════════════════
+// ── Inicio de sesión anónimo (Firebase Auth por REST). Cada teléfono queda con un usuario anónimo
+//    persistente, y las reglas de la base exigen "auth != null".
+const FIREBASE_API_KEY = 'AIzaSyBWcTMe9MrwLqqcGCbvZzvyogdZSb5AeQA';
+const AUTH_KEY = 'projects-auth';
+let authState = lsGet(AUTH_KEY, null);   // {refreshToken, idToken, exp}
+let authPromise = null;
+let authDisabled = false;                // el acceso anónimo aún no está habilitado en la consola
+async function authPost(url, body, form) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' },
+      body: form ? new URLSearchParams(body).toString() : JSON.stringify(body), signal: ctl.signal
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error((j.error && j.error.message) || ('HTTP ' + res.status)); e.status = res.status; throw e; }
+    return j;
+  } finally { clearTimeout(t); }
+}
+async function obtainToken() {
+  if (authState && authState.refreshToken) {
+    try {
+      const j = await authPost('https://securetoken.googleapis.com/v1/token?key=' + FIREBASE_API_KEY, { grant_type: 'refresh_token', refresh_token: authState.refreshToken }, true);
+      authState = { refreshToken: j.refresh_token, idToken: j.id_token, exp: Date.now() + (Number(j.expires_in) - 120) * 1000 };
+      lsSet(AUTH_KEY, authState); return authState.idToken;
+    } catch (e) {
+      if (!e.status || e.status >= 500) throw e;   // sin conexión: reintentar después
+      authState = null;                             // token inválido: crear usuario nuevo
+    }
+  }
+  try {
+    const j = await authPost('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + FIREBASE_API_KEY, { returnSecureToken: true });
+    authState = { refreshToken: j.refreshToken, idToken: j.idToken, exp: Date.now() + (Number(j.expiresIn) - 120) * 1000 };
+    lsSet(AUTH_KEY, authState); authDisabled = false; return authState.idToken;
+  } catch (e) {
+    if (/OPERATION_NOT_ALLOWED|ADMIN_ONLY_OPERATION/.test(e.message)) { authDisabled = true; return null; }
+    throw e;
+  }
+}
+async function getToken(force) {
+  if (!force && authState && authState.idToken && authState.exp > Date.now()) return authState.idToken;
+  if (!authPromise) authPromise = obtainToken().finally(() => { authPromise = null; });
+  return authPromise;
+}
+async function fb(method, path, body, retried) {
+  const token = await getToken(!!retried);
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const url = ROOT + path + '.json' + (token ? '?auth=' + encodeURIComponent(token) : '');
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl.signal });
+    if ((res.status === 401 || res.status === 403) && !retried) { clearTimeout(t); return fb(method, path, body, true); }
+    if (!res.ok) { const e = new Error('HTTP ' + res.status); e.status = res.status; e.authed = !!token; throw e; }
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+// Almacenamiento local grande (IndexedDB): la cola con fotos no cabe en localStorage (~5 MB)
+const DB = (function () {
+  let p = null;
+  function open() {
+    if (!p) p = new Promise((res, rej) => {
+      if (!('indexedDB' in window)) return rej(new Error('sin IndexedDB'));
+      const r = indexedDB.open('projects-db', 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        if (!db.objectStoreNames.contains('queue')) db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true });
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error || new Error('IndexedDB'));
+      r.onblocked = () => rej(new Error('IndexedDB bloqueado'));
+    });
+    return p;
+  }
+  function run(store, mode, fn) {
+    return open().then(db => new Promise((res, rej) => {
+      const tx = db.transaction(store, mode); let out;
+      const rq = fn(tx.objectStore(store)); if (rq) rq.onsuccess = () => { out = rq.result; };
+      tx.oncomplete = () => res(out);
+      tx.onerror = tx.onabort = () => rej(tx.error || new Error('IndexedDB'));
+    }));
+  }
+  return {
+    qAll: () => run('queue', 'readonly', s => s.getAll()),
+    qAdd: op => run('queue', 'readwrite', s => s.add(op)),
+    qDel: seq => run('queue', 'readwrite', s => s.delete(seq)),
+    get: k => run('kv', 'readonly', s => s.get(k)),
+    set: (k, v) => run('kv', 'readwrite', s => s.put(v, k)),
+    del: k => run('kv', 'readwrite', s => s.delete(k))
+  };
+})();
+
+let queue = [];     // [{id, method, path, body, seq?, unsaved?}]
+let flushing = false;
+// Carga la cola guardada en el teléfono (y migra la de versiones anteriores en localStorage)
+const queueReady = (async () => {
+  let stored = [];
+  try { stored = (await DB.qAll()) || []; } catch (e) { stored = []; }
+  const legacy = lsGet('projects-queue', null);
+  if (Array.isArray(legacy) && legacy.length) {
+    let allSaved = true;
+    for (const op of legacy) {
+      const o = { id: op.id || newId('op'), method: op.method, path: op.path, body: op.body };
+      try { o.seq = await DB.qAdd({ id: o.id, method: o.method, path: o.path, body: o.body }); } catch (e) { o.unsaved = true; allSaved = false; }
+      stored.push(o);
+    }
+    if (allSaved) { try { localStorage.removeItem('projects-queue'); } catch (e) {} }
+  }
+  queue = stored.concat(queue);
+})();
+async function enqueue(op) {
+  await queueReady;
+  op.id = newId('op');
+  queue.push(op);
+  op._saved = DB.qAdd({ id: op.id, method: op.method, path: op.path, body: op.body })
+    .then(seq => { op.seq = seq; })
+    .catch(() => { op.unsaved = true; updateSyncNote(); });
+  updateSyncNote();
+  flushQueue();
+}
+// Nunca se borran datos en Firebase: los borrados se convierten en "marcado como eliminado".
+// También convierte operaciones que quedaron en cola de versiones anteriores.
+function convertOp(op) {
+  const parts = op.path.split('/'), col = parts[1], key = parts[2];
+  const now = new Date().toISOString();
+  if (op.method === 'DELETE') {
+    if (col === 'fotos') return null;                                  // las fotos se conservan
+    if (col === 'despachos') return { method: 'PATCH', path: op.path, body: { eliminado: true, eliminadoTs: now } };
+    if (col === 'resumenes') return { method: 'PATCH', path: op.path, body: { eliminadoTs: now } };
+    return null;
+  }
+  if (op.method === 'PUT' && col === 'resumenes' && op.body && op.body.items) {  // formato antiguo
+    const b = { fecha: op.body.fecha || key, updated: op.body.updated || now };
+    const its = Array.isArray(op.body.items) ? op.body.items : Object.values(op.body.items);
+    its.forEach((it, i) => { if (it && it.iso != null) b['items/' + isoKey(it.iso)] = Object.assign({ ts: b.updated, ord: i }, it); });
+    return { method: 'PATCH', path: op.path, body: b };
+  }
+  return { method: op.method, path: op.path, body: op.body };
+}
+// Operaciones que Firebase rechazó: se guardan en el teléfono para poder recuperarlas, y la cola sigue
+async function saveRejected(op, e) {
+  try {
+    const list = (await DB.get('rechazados')) || [];
+    list.push({ ts: new Date().toISOString(), error: e.message, method: op.method, path: op.path, body: op.body });
+    await DB.set('rechazados', list);
+  } catch (x) {}
+}
+async function flushQueue() {
+  await queueReady;
+  if (flushing) return; flushing = true;
+  try {
+    while (queue.length) {
+      const op = queue[0];
+      const rq = convertOp(op);
+      if (rq) {
+        try { await fb(rq.method, rq.path, rq.body); }
+        catch (e) {
+          if ((e.status === 401 || e.status === 403) && e.authed) { await saveRejected(op, e); }
+          else break;
+        }
+      }
+      queue.shift();
+      try { if (op._saved) await op._saved; if (op.seq != null) await DB.qDel(op.seq); } catch (e) {}
+    }
+  } finally { flushing = false; updateSyncNote(); }
+}
+function updateSyncNote() {
+  const n = queue.length, bad = queue.some(o => o.unsaved);
+  const el = $('syncNote');
+  el.style.color = bad ? '#FFDB00' : '';
+  el.textContent = !n ? 'Datos compartidos con todo el equipo'
+    : bad ? ('⚠ ' + n + ' cambio(s) sin sincronizar y sin respaldo en el teléfono: no cierres la app hasta que sincronice')
+    : ('⏳ ' + n + ' cambio(s) pendientes de sincronizar (respaldados en el teléfono)');
+}
+
+// ═════════════════ Fotos ═════════════════
+const photoCache = {}; // id -> dataUrl
+function cachePhoto(id, url) { photoCache[id] = url; }
+async function getPhoto(id) {
+  if (photoCache[id]) return photoCache[id];
+  const pend = queue.find(o => o.path === '/fotos/' + id && o.method === 'PUT');
+  if (pend) { photoCache[id] = pend.body; return pend.body; }
+  try { const v = await fb('GET', '/fotos/' + id); if (v) { photoCache[id] = v; return v; } } catch (e) {}
+  return null;
+}
+function compressFile(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('No se pudo leer la foto'));
+    fr.onload = e => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Imagen inválida'));
+      img.onload = () => {
+        const maxDim = 800; let w = img.width, h = img.height;
+        if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.5));
+      };
+      img.src = e.target.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+// ═════════════════ Escáner QR (modal reutilizable) ═════════════════
+const video = $('video'), scanFrame = $('scanFrame'), guideBox = $('guideBox');
+const zoomRow = $('zoomRow'), zoomSlider = $('zoomSlider'), zoomValue = $('zoomValue');
+const scanStatus = $('scanStatus');
+let stream = null, rafId = null, currentTrack = null, barcodeDetector = null, scanCb = null;
+const qrCanvas = document.createElement('canvas');
+const qrCtx = qrCanvas.getContext('2d', { willReadFrequently: true });
+if ('BarcodeDetector' in window) { try { barcodeDetector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { barcodeDetector = null; } }
+// iPhone/Safari no tiene BarcodeDetector y el decodificador interno solo lee QR pequeños (versión 1).
+// jsQR lee todas las versiones; si no carga (sin internet), se usa el decodificador interno.
+let jsQRFn = null;
+function loadJsQR() {
+  if (window.jsQR) { jsQRFn = window.jsQR; return; }
+  if (document.getElementById('jsqr-lib')) return;
+  const s = document.createElement('script');
+  s.id = 'jsqr-lib'; s.async = true;
+  s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+  s.onload = () => { jsQRFn = window.jsQR || null; };
+  s.onerror = () => { s.remove(); };
+  document.head.appendChild(s);
+}
+loadJsQR();
+function decodeImage(d, thorough) {
+  if (!d) return null;
+  if (!jsQRFn) loadJsQR();
+  if (jsQRFn) {
+    try { const r = jsQRFn(d.data, d.width, d.height, { inversionAttempts: thorough ? 'attemptBoth' : 'dontInvert' }); if (r && r.data) return r.data; } catch (e) {}
+  }
+  return QRDecoder.decode(d);
+}
+function grabFullFrameImageData() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return null;
+  const sc = Math.min(1, 1000 / Math.max(vw, vh));
+  const w = Math.round(vw * sc), h = Math.round(vh * sc);
+  qrCanvas.width = w; qrCanvas.height = h;
+  qrCtx.drawImage(video, 0, 0, w, h);
+  return qrCtx.getImageData(0, 0, w, h);
+}
+
+function setupZoom(track) {
+  try {
+    const cap = track.getCapabilities ? track.getCapabilities() : {};
+    if (cap && cap.zoom) {
+      zoomRow.style.display = 'flex';
+      zoomSlider.min = cap.zoom.min || 1; zoomSlider.max = cap.zoom.max || 5; zoomSlider.step = cap.zoom.step || 0.1;
+      zoomSlider.value = cap.zoom.min || 1; zoomValue.textContent = parseFloat(zoomSlider.value).toFixed(1) + 'x';
+    } else zoomRow.style.display = 'none';
+  } catch (e) { zoomRow.style.display = 'none'; }
+}
+zoomSlider.addEventListener('input', async () => {
+  zoomValue.textContent = parseFloat(zoomSlider.value).toFixed(1) + 'x';
+  if (currentTrack) { try { await currentTrack.applyConstraints({ advanced: [{ zoom: parseFloat(zoomSlider.value) }] }); } catch (e) {} }
+});
+async function openScanner(title, cb) {
+  scanCb = cb;
+  $('scanTitle').textContent = title;
+  $('scanOverlay').classList.add('open');
+  scanStatus.className = 'scan-status'; scanStatus.textContent = '';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+  } catch (err) {
+    scanStatus.className = 'scan-status err';
+    scanStatus.textContent = 'No se pudo acceder a la cámara. Revisa los permisos del navegador, o usa "pégalo aquí".';
+    return;
+  }
+  video.srcObject = stream;
+  try { await video.play(); } catch (e) {}
+  scanFrame.classList.add('active');
+  scanStatus.textContent = 'Encuadra el QR dentro del recuadro amarillo...';
+  currentTrack = stream.getVideoTracks()[0];
+  setupZoom(currentTrack);
+  tick();
+}
+function closeScanner() {
+  if (rafId) cancelAnimationFrame(rafId); rafId = null;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  scanFrame.classList.remove('active'); zoomRow.style.display = 'none'; currentTrack = null; scanCb = null;
+  $('scanOverlay').classList.remove('open');
+}
+function onCodeFound(text) {
+  const cb = scanCb; closeScanner();
+  if (cb) cb(String(text).trim());
+}
+function grabGuideBoxImageData() {
+  const cr = scanFrame.getBoundingClientRect(), gr = guideBox.getBoundingClientRect();
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh || !cr.width) return null;
+  const scale = Math.max(cr.width / vw, cr.height / vh);
+  const offX = (vw * scale - cr.width) / 2, offY = (vh * scale - cr.height) / 2;
+  const sx = Math.max(0, Math.floor(((gr.left - cr.left) + offX) / scale));
+  const sy = Math.max(0, Math.floor(((gr.top - cr.top) + offY) / scale));
+  const sw = Math.min(vw - sx, Math.floor(gr.width / scale)), sh = Math.min(vh - sy, Math.floor(gr.height / scale));
+  if (sw <= 0 || sh <= 0) return null;
+  qrCanvas.width = sw; qrCanvas.height = sh;
+  qrCtx.drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
+  return qrCtx.getImageData(0, 0, sw, sh);
+}
+async function tick() {
+  if (!stream) return;
+  try {
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+      let found = null;
+      if (barcodeDetector) { try { const codes = await barcodeDetector.detect(video); if (codes && codes.length) found = codes[0].rawValue; } catch (e) {} }
+      if (!found) { const d = grabGuideBoxImageData(); if (d) found = decodeImage(d, false); }
+      if (found) { onCodeFound(found); return; }
+    }
+  } catch (e) {}
+  rafId = requestAnimationFrame(tick);
+}
+$('captureBtnQr').addEventListener('click', () => {
+  scanStatus.className = 'scan-status'; scanStatus.textContent = 'Analizando imagen...';
+  let found = null;
+  try { found = decodeImage(grabGuideBoxImageData(), true); } catch (e) {}
+  if (!found) { try { found = decodeImage(grabFullFrameImageData(), true); } catch (e) {} }
+  if (found) onCodeFound(found);
+  else { scanStatus.className = 'scan-status err'; scanStatus.textContent = 'No se detectó el código. Acércate más, evita reflejos y deja el QR completo dentro del recuadro.'; }
+});
+$('stopBtn').addEventListener('click', closeScanner);
+$('pasteBtn').addEventListener('click', async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t && t.trim()) { onCodeFound(t); return; }
+    scanStatus.className = 'scan-status err'; scanStatus.textContent = 'El portapapeles está vacío.';
+  } catch (e) {
+    scanStatus.className = 'scan-status err'; scanStatus.textContent = 'No se pudo leer el portapapeles. Cierra y pega el texto manualmente en el campo.';
+  }
+});
+
+// ═════════════════ Pestañas ═════════════════
+function showTab(n) {
+  $('view1').style.display = n === 1 ? '' : 'none';
+  $('view2').style.display = n === 2 ? '' : 'none';
+  $('tab1').classList.toggle('active', n === 1); $('tab2').classList.toggle('active', n === 2);
+  $('hTitle').textContent = n === 1 ? 'Control de despacho' : 'ISOS procesadas del día';
+  try { sessionStorage.setItem('projects-tab', String(n)); } catch (e) {}
+}
+$('tab1').addEventListener('click', () => showTab(1));
+$('tab2').addEventListener('click', () => showTab(2));
+
+// ═════════════════ PESTAÑA 1 — Control de despacho ═════════════════
+function tickClock() { $('fechaDisplay').textContent = fmtTs(new Date()); }
+tickClock(); setInterval(tickClock, 1000);
+
+let fotos = {};   // key -> dataUrl
+let currentSlot = null;
+function renderSlots() {
+  const n = isosCount();
+  const raw = parseInt($('isos').value, 10);
+  let html = n ? '' : '<div class="hint ps-group" style="grid-column:span 2;">Ingresa la cantidad de ISOS (paso 1) para pedir las fotos de pallets: se piden Lado A, B, C y D por cada ISO.</div>';
+  if (raw > MAX_ISOS) html += `<div class="hint bad" style="grid-column:span 2;">Máximo ${MAX_ISOS} ISOS por despacho. Divide el despacho en dos registros.</div>`;
+  let lastGroup = 0;
+  currentSlots().forEach(s => {
+    if (s.group && s.group !== lastGroup) { lastGroup = s.group; html += `<div class="ps-group">ISO ${s.group} de ${n}</div>`; }
+    if (!s.group && lastGroup !== -1) { lastGroup = -1; html += `<div class="ps-group">Documentos y camión</div>`; }
+    html += `<button type="button" class="photo-slot${s.wide ? ' wide' : ''}${fotos[s.key] ? ' has-photo' : ''}" data-key="${s.key}">
+      <img alt="${esc(s.label)}" src="${fotos[s.key] ? fotos[s.key] : ''}">
+      <span class="ps-label">${fotos[s.key] ? '✓ ' : '📷 '}${esc(s.label)}</span>
+    </button>`;
+  });
+  $('photoGrid').innerHTML = html;
+}
+$('photoGrid').addEventListener('click', e => {
+  const b = e.target.closest('.photo-slot'); if (!b) return;
+  currentSlot = b.dataset.key; $('fotoInput').value = ''; $('fotoInput').click();
+});
+$('fotoInput').addEventListener('change', async () => {
+  const f = $('fotoInput').files && $('fotoInput').files[0]; if (!f || !currentSlot) return;
+  try { fotos[currentSlot] = await compressFile(f); renderSlots(); saveDraftFotos(); }
+  catch (e) { $('fotoHint').textContent = 'No se pudo procesar la foto: ' + e.message; $('fotoHint').className = 'hint bad'; }
+});
+
+// Borrador en IndexedDB: las fotos no caben en sessionStorage y se perdían al cerrar la pestaña
+const DRAFT_KEY = 'projects-draft';
+const DRAFT_FIELDS = ['ruta', 'conductor', 'pallets', 'isos', 'lpn'];
+function saveDraft() {
+  const t = {}; DRAFT_FIELDS.forEach(k => t[k] = $(k).value);
+  DB.set('draft-text', t).catch(() => {});
+}
+function saveDraftFotos() { DB.set('draft-fotos', fotos).catch(() => {}); }
+function clearDraft() {
+  DB.del('draft-text').catch(() => {}); DB.del('draft-fotos').catch(() => {});
+  try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
+}
+async function restoreDraft() {
+  let t = null, f = null;
+  try { t = await DB.get('draft-text'); f = await DB.get('draft-fotos'); } catch (e) {}
+  if (!t) { // borrador de la versión anterior
+    try { const raw = sessionStorage.getItem(DRAFT_KEY); if (raw) { const d = JSON.parse(raw); t = d; f = f || d.fotos; } } catch (e) {}
+  }
+  if (t) DRAFT_FIELDS.forEach(k => { if (!$(k).value && t[k]) $(k).value = t[k]; });
+  fotos = Object.assign({}, f || {}, fotos);
+}
+['ruta', 'conductor', 'pallets', 'isos', 'lpn'].forEach(id => $(id).addEventListener('input', saveDraft));
+$('isos').addEventListener('input', renderSlots);
+$('scanRuta').addEventListener('click', () => openScanner('Leer QR de la ruta', t => { $('ruta').value = t; saveDraft(); }));
+
+let despachos = lsGet('projects-despachos', {});  // id -> record
+const deletedIds = new Set(lsGet('projects-deleted', []));
+
+function setStatus(el, msg, cls) { el.textContent = msg; el.className = 'scan-status' + (cls ? ' ' + cls : ''); }
+
+$('saveBtn').addEventListener('click', () => {
+  const st = $('saveStatus');
+  const ruta = $('ruta').value.trim(), conductor = $('conductor').value.trim();
+  const nums = ['pallets', 'isos', 'lpn'].map(id => $(id).value.trim());
+  if (!ruta) return setStatus(st, 'Falta el número de ruta.', 'err');
+  if (!conductor) return setStatus(st, 'Falta el nombre del conductor.', 'err');
+  const labels = ['pallets cargados', 'ISOS', 'Total LPN'];
+  for (let i = 0; i < 3; i++) {
+    if (nums[i] === '' || !Number.isInteger(Number(nums[i])) || Number(nums[i]) < 0) return setStatus(st, 'Revisa la cantidad de ' + labels[i] + ' (número entero).', 'err');
+  }
+  if (Number(nums[1]) > MAX_ISOS) return setStatus(st, 'Máximo ' + MAX_ISOS + ' ISOS por despacho. Divide el despacho en dos registros.', 'err');
+  if (!isosCount()) return setStatus(st, 'La cantidad de ISOS debe ser al menos 1 (se pide un juego de fotos por ISO).', 'err');
+  const slots = currentSlots();
+  const missing = slots.filter(s => !fotos[s.key]).map(s => s.label);
+  if (missing.length) return setStatus(st, 'Faltan ' + missing.length + ' foto(s): ' + missing.slice(0, 6).join(', ') + (missing.length > 6 ? '…' : '') + '.', 'err');
+
+  const id = newId('desp');
+  const rec = { id, ts: new Date().toISOString(), ruta, conductor, pallets: Number(nums[0]), isos: Number(nums[1]), lpn: Number(nums[2]), fotos: {} };
+  slots.forEach(s => {
+    const pid = id + '-' + s.key;
+    rec.fotos[s.key] = pid; cachePhoto(pid, fotos[s.key]);
+    enqueue({ method: 'PUT', path: '/fotos/' + pid, body: fotos[s.key] });
+  });
+  despachos[id] = rec; lsSet('projects-despachos', despachos);
+  enqueue({ method: 'PUT', path: '/despachos/' + id, body: rec });
+  fotos = {}; DRAFT_FIELDS.forEach(k => $(k).value = '');
+  clearDraft();
+  renderSlots(); renderLog(); updateSyncNote();
+  setStatus(st, 'Despacho guardado.', 'ok');
+});
+
+function sortedDespachos() { return Object.values(despachos).filter(r => !deletedIds.has(r.id)).sort((a, b) => (b.ts || '').localeCompare(a.ts || '')); }
+let searchTerm = '';
+function renderLog() {
+  const all = sortedDespachos();
+  const q = searchTerm.toLowerCase();
+  const list = q ? all.filter(r => (r.ruta + ' ' + r.conductor).toLowerCase().includes(q)) : all;
+  $('logCount').textContent = q ? list.length + ' de ' + all.length : String(all.length);
+  if (!list.length) { $('log').innerHTML = `<div class="empty">${all.length ? 'Sin resultados.' : 'Aún no hay despachos registrados.'}</div>`; return; }
+  $('log').innerHTML = list.map(r => `
+    <div class="entry" data-id="${esc(r.id)}">
+      <div class="entry-top">
+        <div><div class="entry-num">Ruta ${esc(r.ruta)}</div><div class="entry-date">${esc(fmtTs(r.ts))}</div></div>
+        <button class="del-btn" data-del="${esc(r.id)}">Eliminar</button>
+      </div>
+      <div class="entry-meta">🚚 ${esc(r.conductor)}</div>
+      <span class="pill">Pallets: ${esc(r.pallets)}</span><span class="pill">ISOS: ${esc(r.isos)}</span><span class="pill">LPN: ${esc(r.lpn)}</span>
+      <div class="thumbs">${Object.keys(r.fotos || {}).map(k => `<div class="thumb"><img class="loading" data-pid="${esc(r.fotos[k])}" alt="${esc(slotMeta(k).short)}"><span>${esc(slotMeta(k).short)}</span></div>`).join('')}</div>
+    </div>`).join('');
+  document.querySelectorAll('#log img[data-pid]').forEach(img => {
+    const pid = img.dataset.pid; if (!pid) return;
+    getPhoto(pid).then(u => { if (u) { img.src = u; img.classList.remove('loading'); } });
+  });
+}
+$('log').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const id = b.dataset.del; const r = despachos[id];
+  if (!confirm('¿Eliminar este despacho' + (r ? ' (ruta ' + r.ruta + ')' : '') + '?')) return;
+  enqueue({ method: 'PATCH', path: '/despachos/' + id, body: { eliminado: true, eliminadoTs: new Date().toISOString() } });
+  delete despachos[id]; deletedIds.add(id); lsSet('projects-deleted', [...deletedIds]); lsSet('projects-despachos', despachos);
+  renderLog();
+});
+$('searchInput').addEventListener('input', e => { searchTerm = e.target.value.trim(); $('searchClear').style.display = searchTerm ? '' : 'none'; renderLog(); });
+$('searchClear').addEventListener('click', () => { $('searchInput').value = ''; searchTerm = ''; $('searchClear').style.display = 'none'; renderLog(); });
+
+// ═════════════════ PESTAÑA 2 — ISOS del día ═════════════════
+let work = lsGet('projects-work', []);   // [{iso, tipos:[...], unidades}]
+// Cada ISO se guarda como hijo propio en Firebase (/resumenes/<fecha>/items/<clave>), con PATCH,
+// para que dos personas que guardan el mismo día no se borren las ISOS entre sí.
+function isoKey(iso) { return 'i_' + encodeURIComponent(String(iso)).replace(/\./g, '%2E'); }
+function normRes(r, fechaKey) {
+  if (!r) return null;
+  const raw = r.items;
+  let arr = Array.isArray(raw) ? raw.map((x, i) => (x ? Object.assign({ ord: i }, x) : null)) : Object.values(raw || {});
+  arr = arr.filter(x => x && x.iso != null && (!r.eliminadoTs || (x.ts || '') > r.eliminadoTs));
+  arr.forEach(it => { it.iso = String(it.iso); if (!Array.isArray(it.tipos)) it.tipos = Object.values(it.tipos || {}); });
+  arr.sort((a, b) => (a.ts || '').localeCompare(b.ts || '') || (a.ord || 0) - (b.ord || 0));
+  const seen = new Set();
+  const items = arr.filter(x => { if (seen.has(x.iso)) return false; seen.add(x.iso); return true; });
+  const out = { fecha: r.fecha || fechaKey, items, updated: r.updated || '' };
+  if (r.eliminadoTs) out.eliminadoTs = r.eliminadoTs;
+  return out;
+}
+function mergeRes(a, b) {
+  const fecha = (a && a.fecha) || (b && b.fecha);
+  const upd = [a && a.updated, b && b.updated].filter(Boolean).sort().pop() || '';
+  return normRes({ fecha, items: [].concat(a ? a.items : [], b ? b.items : []), updated: upd }, fecha);
+}
+let resumenes = lsGet('projects-resumenes', {}); // fecha -> {fecha, items, updated}
+Object.keys(resumenes).forEach(k => { const n = normRes(resumenes[k], k); if (n) resumenes[k] = n; else delete resumenes[k]; });
+let selTipos = new Set();
+$('resDate').value = todayIso();
+
+$('rmRow').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  const v = c.dataset.v; if (selTipos.has(v)) selTipos.delete(v); else selTipos.add(v);
+  c.classList.toggle('selected', selTipos.has(v));
+});
+$('scanIso').addEventListener('click', () => openScanner('Leer QR de la ISO', t => { $('isoNum').value = t; }));
+
+function renderWork() {
+  $('workList').innerHTML = work.length ? work.map((w, i) => `
+    <div class="work-item">
+      <div class="work-n">${i + 1}</div>
+      <div class="work-main"><div class="work-iso">${esc(w.iso)}</div><div class="work-sub">${esc(w.tipos.join(' + '))} · ${esc(w.unidades)} unidades</div></div>
+      <button class="del-btn" data-wdel="${i}">Quitar</button>
+    </div>`).join('') : '<div class="empty">Aún no hay ISOS en la lista del día.</div>';
+  $('totIsos').textContent = work.length;
+  $('totUnits').textContent = work.reduce((a, w) => a + Number(w.unidades || 0), 0);
+}
+$('addIsoBtn').addEventListener('click', () => {
+  const st = $('addStatus');
+  const iso = $('isoNum').value.trim(), u = $('isoUnits').value.trim();
+  if (!iso) return setStatus(st, 'Falta el número de ISO.', 'err');
+  if (!selTipos.size) return setStatus(st, 'Selecciona Rm y/o Rx.', 'err');
+  if (u === '' || !Number.isInteger(Number(u)) || Number(u) < 0) return setStatus(st, 'Revisa la cantidad de unidades (número entero).', 'err');
+  if (work.some(w => w.iso === iso)) return setStatus(st, 'Esa ISO ya está en la lista.', 'err');
+  work.push({ iso, tipos: ['Rm', 'Rx'].filter(t => selTipos.has(t)), unidades: Number(u) });
+  lsSet('projects-work', work);
+  $('isoNum').value = ''; $('isoUnits').value = ''; selTipos.clear(); document.querySelectorAll('#rmRow .chip').forEach(c => c.classList.remove('selected'));
+  renderWork(); setStatus(st, 'ISO agregada (' + work.length + ' en la lista).', 'ok');
+});
+$('workList').addEventListener('click', e => {
+  const b = e.target.closest('[data-wdel]'); if (!b) return;
+  work.splice(Number(b.dataset.wdel), 1); lsSet('projects-work', work); renderWork();
+});
+$('saveResBtn').addEventListener('click', () => {
+  const st = $('resStatus');
+  const fecha = $('resDate').value;
+  if (!fecha) return setStatus(st, 'Elige la fecha del resumen.', 'err');
+  if (!work.length) return setStatus(st, 'Agrega al menos una ISO a la lista.', 'err');
+  const prev = resumenes[fecha];
+  const items = prev ? prev.items.slice() : [];
+  const now = new Date().toISOString();
+  const patch = { fecha, updated: now };
+  let added = 0, dup = 0;
+  work.forEach((w, i) => {
+    if (items.some(x => x.iso === w.iso)) { dup++; return; }
+    const it = { iso: w.iso, tipos: w.tipos.slice(), unidades: w.unidades, ts: now, ord: i };
+    items.push(it); patch['items/' + isoKey(w.iso)] = it; added++;
+  });
+  if (added) {
+    resumenes[fecha] = normRes({ fecha, items, updated: now }, fecha); lsSet('projects-resumenes', resumenes);
+    enqueue({ method: 'PATCH', path: '/resumenes/' + fecha, body: patch });
+  }
+  work = []; lsSet('projects-work', work);
+  renderWork(); renderRes(); updateSyncNote();
+  setStatus(st, 'Resumen del ' + fmtDateIso(fecha) + ' guardado (' + added + ' nuevas' + (dup ? ', ' + dup + ' repetidas omitidas' : '') + ').', 'ok');
+});
+function resTotals(r) {
+  return { isos: r.items.length, unidades: r.items.reduce((a, x) => a + Number(x.unidades || 0), 0), rm: r.items.filter(x => x.tipos.includes('Rm')).length, rx: r.items.filter(x => x.tipos.includes('Rx')).length };
+}
+function renderRes() {
+  const dates = Object.keys(resumenes).sort().reverse();
+  $('resCount').textContent = dates.length;
+  if (!dates.length) { $('resLog').innerHTML = '<div class="empty">Aún no hay resúmenes guardados.</div>'; return; }
+  $('resLog').innerHTML = dates.map(d => {
+    const r = resumenes[d], t = resTotals(r);
+    return `<div class="entry">
+      <div class="entry-top"><div><div class="entry-num">${esc(fmtDateIso(d))}</div><div class="entry-date">Actualizado ${esc(fmtTs(r.updated))}</div></div>
+      <button class="del-btn" data-rdel="${esc(d)}">Eliminar</button></div>
+      <span class="pill">ISOS: ${t.isos}</span><span class="pill ok">Unidades: ${t.unidades}</span><span class="pill">Rm: ${t.rm}</span><span class="pill">Rx: ${t.rx}</span>
+      <details class="sum"><summary>Ver detalle</summary>
+        ${r.items.map((x, i) => `<div class="work-item"><div class="work-n">${i + 1}</div><div class="work-main"><div class="work-iso">${esc(x.iso)}</div><div class="work-sub">${esc(x.tipos.join(' + '))} · ${esc(x.unidades)} unidades</div></div></div>`).join('')}
+      </details></div>`;
+  }).join('');
+}
+$('resLog').addEventListener('click', e => {
+  const b = e.target.closest('[data-rdel]'); if (!b) return;
+  const d = b.dataset.rdel;
+  if (!confirm('¿Eliminar el resumen del ' + fmtDateIso(d) + '?')) return;
+  delete resumenes[d]; lsSet('projects-resumenes', resumenes);
+  enqueue({ method: 'PATCH', path: '/resumenes/' + d, body: { eliminadoTs: new Date().toISOString() } }); renderRes();
+});
+
+// ═════════════════ Descarga remota ═════════════════
+async function refreshRemote() {
+  await queueReady;
+  try {
+    const [d, r] = await Promise.all([fb('GET', '/despachos'), fb('GET', '/resumenes')]);
+    const pendingIds = new Set(queue.filter(o => o.path.startsWith('/despachos/')).map(o => o.path.split('/')[2]));
+    const nd = {};
+    Object.values(d || {}).forEach(x => { if (x && x.id && !x.eliminado && !deletedIds.has(x.id)) nd[x.id] = x; });
+    Object.values(despachos).forEach(x => { if (pendingIds.has(x.id)) nd[x.id] = x; });
+    despachos = nd; lsSet('projects-despachos', despachos);
+    const nr = {};
+    Object.keys(r || {}).forEach(k => { const n = normRes(r[k], k); if (n && n.items.length) nr[k] = n; });
+    // Cambios locales aún no sincronizados: manda la última operación pendiente de cada fecha
+    const lastOp = {};
+    queue.forEach(o => { if (o.path.startsWith('/resumenes/')) lastOp[o.path.split('/')[2]] = (o.method === 'DELETE' || (o.body && o.body.eliminadoTs)) ? 'DELETE' : 'SAVE'; });
+    Object.keys(lastOp).forEach(k => {
+      if (lastOp[k] === 'DELETE') delete nr[k];
+      else if (resumenes[k]) nr[k] = mergeRes(nr[k], resumenes[k]);
+    });
+    resumenes = nr; lsSet('projects-resumenes', resumenes);
+    renderLog(); renderRes();
+  } catch (e) { /* sin conexión: se muestran datos locales */ }
+}
+
+// ═════════════════ Exportar a Excel ═════════════════
+function download(bytes, name) {
+  const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+$('exportBtn1').addEventListener('click', async () => {
+  const st = $('exportStatus1'), btn = $('exportBtn1');
+  const list = sortedDespachos().slice().reverse();
+  if (!list.length) return setStatus(st, 'No hay despachos para exportar.', 'err');
+  btn.disabled = true;
+  try {
+    const rows = [];
+    const keySet = new Set(); list.forEach(r => Object.keys(r.fotos || {}).forEach(k => keySet.add(k)));
+    const order = k => { const m = /^iso(\d+)_lado([A-D])$/.exec(k); if (m) return [1, +m[1], m[2]]; const m2 = /^lado([A-D])$/.exec(k); if (m2) return [0, 0, m2[1]]; return [2, k === 'docRecepcion' ? 0 : 1, '']; };
+    const exportKeys = [...keySet].sort((a, b) => { const x = order(a), y = order(b); return x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); });
+    for (let i = 0; i < list.length; i++) {
+      setStatus(st, 'Preparando fotos... ' + (i + 1) + '/' + list.length);
+      const r = list[i];
+      const row = { fecha: fmtTs(r.ts), ruta: r.ruta, conductor: r.conductor, pallets: r.pallets, isos: r.isos, lpn: r.lpn };
+      const keys = exportKeys;
+      const urls = await Promise.all(keys.map(k => (r.fotos || {})[k] ? getPhoto(r.fotos[k]) : null));
+      keys.forEach((k, n) => { row[k] = ''; if (urls[n]) row[k + '_dataUrl'] = urls[n]; });
+      rows.push(row);
+    }
+    const columns = [
+      { key: 'fecha', header: 'Fecha y hora', width: 20 }, { key: 'ruta', header: 'Número de ruta', width: 16 },
+      { key: 'conductor', header: 'Nombre de conductor', width: 24 },
+      { key: 'pallets', header: 'Pallets cargados', width: 14, type: 'number' }, { key: 'isos', header: 'Cantidad de ISOS', width: 14, type: 'number' }, { key: 'lpn', header: 'Total LPN', width: 12, type: 'number' }
+    ].concat(exportKeys.map(k => ({ key: k, header: slotMeta(k).label, width: 17 })));
+    const bytes = XlsxBuilder.build([{ name: 'Control de despacho', columns, rows, imageKeys: exportKeys }], 'Projects');
+    download(bytes, 'control-despacho-' + todayIso() + '.xlsx');
+    setStatus(st, 'Excel generado (' + rows.length + ' despachos).', 'ok');
+  } catch (e) { setStatus(st, 'No se pudo generar el Excel: ' + e.message, 'err'); }
+  btn.disabled = false;
+});
+$('exportBtn2').addEventListener('click', () => {
+  const st = $('exportStatus2');
+  const dates = Object.keys(resumenes).sort();
+  if (!dates.length) return setStatus(st, 'No hay resúmenes para exportar.', 'err');
+  try {
+    const detail = [], summary = [];
+    dates.forEach(d => {
+      const r = resumenes[d], t = resTotals(r);
+      summary.push({ fecha: fmtDateIso(d), isos: t.isos, unidades: t.unidades, rm: t.rm, rx: t.rx });
+      r.items.forEach((x, i) => detail.push({ fecha: fmtDateIso(d), n: i + 1, iso: x.iso, tipo: x.tipos.join(' + '), unidades: x.unidades }));
+    });
+    const bytes = XlsxBuilder.build([
+      { name: 'ISOS del día', columns: [
+        { key: 'fecha', header: 'Fecha', width: 14 }, { key: 'n', header: 'N°', width: 6, type: 'number' }, { key: 'iso', header: 'Núm de ISO', width: 24 },
+        { key: 'tipo', header: 'Rm / Rx', width: 12 }, { key: 'unidades', header: 'Cant. unidades totales', width: 22, type: 'number' }], rows: detail },
+      { name: 'Resumen por fecha', columns: [
+        { key: 'fecha', header: 'Fecha', width: 14 }, { key: 'isos', header: 'ISOS procesadas', width: 16, type: 'number' }, { key: 'unidades', header: 'Unidades totales', width: 18, type: 'number' },
+        { key: 'rm', header: 'ISOS Rm', width: 10, type: 'number' }, { key: 'rx', header: 'ISOS Rx', width: 10, type: 'number' }], rows: summary }
+    ], 'Projects');
+    download(bytes, 'isos-del-dia-' + todayIso() + '.xlsx');
+    setStatus(st, 'Excel generado (' + dates.length + ' fechas).', 'ok');
+  } catch (e) { setStatus(st, 'No se pudo generar el Excel: ' + e.message, 'err'); }
+});
+
+// ═════════════════ Inicio ═════════════════
+renderSlots(); renderLog(); renderWork(); renderRes(); updateSyncNote();
+try { const t = sessionStorage.getItem('projects-tab'); if (t === '2') showTab(2); } catch (e) {}
+restoreDraft().then(renderSlots);
+queueReady.then(() => { updateSyncNote(); renderLog(); flushQueue().then(refreshRemote); });
+if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
+setInterval(() => { flushQueue().then(refreshRemote); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { flushQueue().then(refreshRemote); } });
+</script>
+</body>
+</html>
