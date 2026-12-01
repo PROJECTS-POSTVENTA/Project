@@ -51,6 +51,12 @@
   .photo-slot.has-photo img{display:block;}
   .photo-slot.has-photo .ps-label{flex:none;padding:6px;}
   .photo-slot.wide{grid-column:span 2;}
+  .iso-photos{grid-column:span 2;}
+  .ps-sub{grid-column:span 2;font-size:11px;color:var(--ink-soft);margin-top:2px;}
+  .iso-pallets{grid-column:span 2;display:flex;align-items:center;gap:10px;margin:2px 0 2px;}
+  .iso-pallets label{margin:0;flex:1;}
+  .iso-pallets input{width:110px;flex:none;}
+  .iso-pallets.missing input{border-color:var(--warn);}
   .ps-group{grid-column:span 2;font-family:'Space Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--ink-soft);margin-top:6px;}
   .btn-save{width:100%;background:var(--ikea-blue);color:#fff;font-weight:700;font-size:15px;padding:15px;border-radius:var(--radius);margin-top:4px;}
   .btn-save:disabled{background:#9CB8CF;cursor:not-allowed;}
@@ -122,7 +128,7 @@
     <h1 id="hTitle">Control de despacho</h1>
     <p>Despacho · Registro y control</p>
     <p class="shared-note" id="syncNote">Datos compartidos con todo el equipo</p>
-    <p class="shared-note">v2026-12-01-sin-borrado</p>
+    <p class="shared-note">v2026-12-01-fotos-por-pallet</p>
   </header>
   <nav class="tabs">
     <button class="tab-btn active" id="tab1">Control de despacho</button>
@@ -160,7 +166,7 @@
     <div class="form-card">
       <div class="photo-grid" id="photoGrid"></div>
       <input type="file" id="fotoInput" accept="image/*" capture="environment" style="display:none;">
-      <div class="hint" id="fotoHint">Obligatorio: por cada ISO, 4 fotos de pallets (lados A–D); además, documento de recepción y camión despachado.</div>
+      <div class="hint" id="fotoHint">Obligatorio: por cada pallet de cada ISO, 4 fotos (lados A–D); además, documento de recepción y camión despachado.</div>
     </div>
 
     <div style="margin-top:16px;">
@@ -856,15 +862,21 @@ const EXTRA_SLOTS = [
   { key: 'camion', label: 'Camión despachado', short: 'Camión', wide: true }
 ];
 // Fotos de pallets: un juego Lado A-D por cada ISO (cantidad de ISOS del despacho)
-function palletSlots(n) {
+// Fotos de pallets: lados A–D de CADA pallet de cada ISO
+const MAX_PALLETS_ISO = 40;
+function palletsOfIso(i) { const v = parseInt((palletsIso['iso' + i] || '').toString(), 10); return v > 0 ? Math.min(v, MAX_PALLETS_ISO) : 0; }
+function isoSlots(i) {
   const out = [];
-  for (let i = 1; i <= n; i++) SIDES.forEach(l => out.push({ key: 'iso' + i + '_lado' + l, label: 'ISO ' + i + ' — Lado ' + l, short: 'ISO ' + i + ' · ' + l, group: i }));
+  for (let j = 1; j <= palletsOfIso(i); j++) SIDES.forEach(l => out.push({ key: 'iso' + i + '_p' + j + '_lado' + l, label: 'ISO ' + i + ' · Pallet ' + j + ' — Lado ' + l, short: 'ISO ' + i + ' P' + j + ' · ' + l, group: i, pallet: j }));
   return out;
 }
+function palletSlots(n) { let out = []; for (let i = 1; i <= n; i++) out = out.concat(isoSlots(i)); return out; }
 const MAX_ISOS = 60;
 function isosCount() { const n = parseInt($('isos').value, 10); return n > 0 ? Math.min(n, MAX_ISOS) : 0; }
 function currentSlots() { return palletSlots(isosCount()).concat(EXTRA_SLOTS); }
 function slotMeta(key) {
+  const mp = /^iso(\d+)_p(\d+)_lado([A-D])$/.exec(key);
+  if (mp) return { label: 'ISO ' + mp[1] + ' · Pallet ' + mp[2] + ' — Lado ' + mp[3], short: 'ISO ' + mp[1] + ' P' + mp[2] + ' · ' + mp[3] };
   const m = /^iso(\d+)_lado([A-D])$/.exec(key);
   if (m) return { label: 'ISO ' + m[1] + ' — Lado ' + m[2], short: 'ISO ' + m[1] + ' · ' + m[2] };
   const m2 = /^lado([A-D])$/.exec(key);
@@ -1227,22 +1239,59 @@ tickClock(); setInterval(tickClock, 1000);
 
 let fotos = {};   // key -> dataUrl
 let currentSlot = null;
-function renderSlots() {
-  const n = isosCount();
-  const raw = parseInt($('isos').value, 10);
-  let html = n ? '' : '<div class="hint ps-group" style="grid-column:span 2;">Ingresa la cantidad de ISOS (paso 1) para pedir las fotos de pallets: se piden Lado A, B, C y D por cada ISO.</div>';
-  if (raw > MAX_ISOS) html += `<div class="hint bad" style="grid-column:span 2;">Máximo ${MAX_ISOS} ISOS por despacho. Divide el despacho en dos registros.</div>`;
-  let lastGroup = 0;
-  currentSlots().forEach(s => {
-    if (s.group && s.group !== lastGroup) { lastGroup = s.group; html += `<div class="ps-group">ISO ${s.group} de ${n}</div>`; }
-    if (!s.group && lastGroup !== -1) { lastGroup = -1; html += `<div class="ps-group">Documentos y camión</div>`; }
-    html += `<button type="button" class="photo-slot${s.wide ? ' wide' : ''}${fotos[s.key] ? ' has-photo' : ''}" data-key="${s.key}">
+function slotHtml(s) {
+  return `<button type="button" class="photo-slot${s.wide ? ' wide' : ''}${fotos[s.key] ? ' has-photo' : ''}" data-key="${s.key}">
       <img alt="${esc(s.label)}" src="${fotos[s.key] ? fotos[s.key] : ''}">
       <span class="ps-label">${fotos[s.key] ? '✓ ' : '📷 '}${esc(s.label)}</span>
     </button>`;
-  });
-  $('photoGrid').innerHTML = html;
 }
+function isoPhotosHtml(i) {
+  const np = palletsOfIso(i), raw = parseInt(palletsIso['iso' + i], 10);
+  let h = '';
+  if (raw > MAX_PALLETS_ISO) h += `<div class="hint bad ps-sub">Máximo ${MAX_PALLETS_ISO} pallets por ISO.</div>`;
+  if (!np) return h + '<div class="hint ps-sub">Ingresa los pallets de esta ISO para pedir sus fotos (lados A–D de cada pallet).</div>';
+  for (let j = 1; j <= np; j++) {
+    if (np > 1) h += `<div class="ps-sub">Pallet ${j} de ${np}</div>`;
+    SIDES.forEach(l => { const key = 'iso' + i + '_p' + j + '_lado' + l; h += slotHtml({ key, label: (np > 1 ? 'Pallet ' + j + ' — ' : '') + 'Lado ' + l }); });
+  }
+  return h;
+}
+function renderIsoPhotos(i) { const el = $('isoPh' + i); if (el) el.innerHTML = isoPhotosHtml(i); }
+function renderSlots() {
+  const n = isosCount();
+  const raw = parseInt($('isos').value, 10);
+  let html = n ? '' : '<div class="hint ps-group" style="grid-column:span 2;">Ingresa la cantidad de ISOS (paso 1). Luego, por cada ISO, sus pallets: se piden los lados A, B, C y D de cada pallet.</div>';
+  if (raw > MAX_ISOS) html += `<div class="hint bad" style="grid-column:span 2;">Máximo ${MAX_ISOS} ISOS por despacho. Divide el despacho en dos registros.</div>`;
+  for (let i = 1; i <= n; i++) {
+    const v = palletsIso['iso' + i];
+    html += `<div class="ps-group">ISO ${i} de ${n}</div>
+      <div class="iso-pallets${v === undefined || v === '' ? ' missing' : ''}"><label for="pi${i}">Pallets de la ISO ${i} <span class="req">*</span></label>
+      <input type="number" id="pi${i}" data-pi="${i}" inputmode="numeric" min="1" step="1" placeholder="0" value="${esc(v == null ? '' : v)}"></div>
+      <div class="photo-grid iso-photos" id="isoPh${i}">${isoPhotosHtml(i)}</div>`;
+  }
+  html += `<div class="ps-group">Documentos y camión</div>` + EXTRA_SLOTS.map(slotHtml).join('');
+  html += '<div class="hint" id="palletsCheck" style="grid-column:span 2;"></div>';
+  $('photoGrid').innerHTML = html;
+  checkPalletsSum();
+}
+// Pallets por ISO (el total "Pallets" sigue siendo manual; solo se avisa si no cuadra)
+let palletsIso = {};   // 'iso1' -> '3'
+function palletsIsoSum() { let t = 0; for (let i = 1; i <= isosCount(); i++) t += Number(palletsIso['iso' + i] || 0); return t; }
+function checkPalletsSum() {
+  const el = $('palletsCheck'); if (!el) return;
+  const n = isosCount(), tot = $('pallets').value.trim();
+  let filled = 0; for (let i = 1; i <= n; i++) if (palletsIso['iso' + i] !== undefined && palletsIso['iso' + i] !== '') filled++;
+  if (!n || !filled || tot === '') { el.textContent = ''; el.className = 'hint'; return; }
+  const sum = palletsIsoSum();
+  if (filled === n && sum !== Number(tot)) { el.textContent = '⚠ La suma de pallets por ISO (' + sum + ') no coincide con el total ingresado (' + tot + ').'; el.className = 'hint bad'; }
+  else { el.textContent = 'Suma de pallets por ISO: ' + sum + (filled < n ? ' (faltan ' + (n - filled) + ' ISO)' : ' ✓'); el.className = 'hint'; }
+}
+$('photoGrid').addEventListener('input', e => {
+  const i = e.target.dataset && e.target.dataset.pi; if (!i) return;
+  palletsIso['iso' + i] = e.target.value.trim();
+  e.target.parentElement.classList.toggle('missing', !palletsIso['iso' + i]);
+  renderIsoPhotos(i); checkPalletsSum(); saveDraft();
+});
 $('photoGrid').addEventListener('click', e => {
   const b = e.target.closest('.photo-slot'); if (!b) return;
   currentSlot = b.dataset.key; $('fotoInput').value = ''; $('fotoInput').click();
@@ -1257,7 +1306,7 @@ $('fotoInput').addEventListener('change', async () => {
 const DRAFT_KEY = 'projects-draft';
 const DRAFT_FIELDS = ['ruta', 'conductor', 'pallets', 'isos', 'lpn'];
 function saveDraft() {
-  const t = {}; DRAFT_FIELDS.forEach(k => t[k] = $(k).value);
+  const t = {}; DRAFT_FIELDS.forEach(k => t[k] = $(k).value); t.palletsIso = palletsIso;
   DB.set('draft-text', t).catch(() => {});
 }
 function saveDraftFotos() { DB.set('draft-fotos', fotos).catch(() => {}); }
@@ -1272,10 +1321,12 @@ async function restoreDraft() {
     try { const raw = sessionStorage.getItem(DRAFT_KEY); if (raw) { const d = JSON.parse(raw); t = d; f = f || d.fotos; } } catch (e) {}
   }
   if (t) DRAFT_FIELDS.forEach(k => { if (!$(k).value && t[k]) $(k).value = t[k]; });
+  if (t && t.palletsIso) palletsIso = Object.assign({}, t.palletsIso, palletsIso);
   fotos = Object.assign({}, f || {}, fotos);
 }
 ['ruta', 'conductor', 'pallets', 'isos', 'lpn'].forEach(id => $(id).addEventListener('input', saveDraft));
 $('isos').addEventListener('input', renderSlots);
+$('pallets').addEventListener('input', checkPalletsSum);
 $('scanRuta').addEventListener('click', () => openScanner('Leer QR de la ruta', t => { $('ruta').value = t; saveDraft(); }));
 
 let despachos = lsGet('projects-despachos', {});  // id -> record
@@ -1295,12 +1346,19 @@ $('saveBtn').addEventListener('click', () => {
   }
   if (Number(nums[1]) > MAX_ISOS) return setStatus(st, 'Máximo ' + MAX_ISOS + ' ISOS por despacho. Divide el despacho en dos registros.', 'err');
   if (!isosCount()) return setStatus(st, 'La cantidad de ISOS debe ser al menos 1 (se pide un juego de fotos por ISO).', 'err');
+  const nIsos = isosCount(), pIso = {};
+  for (let i = 1; i <= nIsos; i++) {
+    const v = (palletsIso['iso' + i] || '').toString().trim();
+    if (v === '' || !Number.isInteger(Number(v)) || Number(v) < 1) return setStatus(st, 'Falta o está mal la cantidad de pallets de la ISO ' + i + ' (número entero, mínimo 1).', 'err');
+    if (Number(v) > MAX_PALLETS_ISO) return setStatus(st, 'Máximo ' + MAX_PALLETS_ISO + ' pallets por ISO (revisa la ISO ' + i + ').', 'err');
+    pIso['iso' + i] = Number(v);
+  }
   const slots = currentSlots();
   const missing = slots.filter(s => !fotos[s.key]).map(s => s.label);
   if (missing.length) return setStatus(st, 'Faltan ' + missing.length + ' foto(s): ' + missing.slice(0, 6).join(', ') + (missing.length > 6 ? '…' : '') + '.', 'err');
 
   const id = newId('desp');
-  const rec = { id, ts: new Date().toISOString(), ruta, conductor, pallets: Number(nums[0]), isos: Number(nums[1]), lpn: Number(nums[2]), fotos: {} };
+  const rec = { id, ts: new Date().toISOString(), ruta, conductor, pallets: Number(nums[0]), isos: Number(nums[1]), lpn: Number(nums[2]), palletsIso: pIso, fotos: {} };
   slots.forEach(s => {
     const pid = id + '-' + s.key;
     rec.fotos[s.key] = pid; cachePhoto(pid, fotos[s.key]);
@@ -1308,7 +1366,7 @@ $('saveBtn').addEventListener('click', () => {
   });
   despachos[id] = rec; lsSet('projects-despachos', despachos);
   enqueue({ method: 'PUT', path: '/despachos/' + id, body: rec });
-  fotos = {}; DRAFT_FIELDS.forEach(k => $(k).value = '');
+  fotos = {}; palletsIso = {}; DRAFT_FIELDS.forEach(k => $(k).value = '');
   clearDraft();
   renderSlots(); renderLog(); updateSyncNote();
   setStatus(st, 'Despacho guardado.', 'ok');
@@ -1329,7 +1387,7 @@ function renderLog() {
         <button class="del-btn" data-del="${esc(r.id)}">Eliminar</button>
       </div>
       <div class="entry-meta">🚚 ${esc(r.conductor)}</div>
-      <span class="pill">Pallets: ${esc(r.pallets)}</span><span class="pill">ISOS: ${esc(r.isos)}</span><span class="pill">LPN: ${esc(r.lpn)}</span>
+      <span class="pill">Pallets: ${esc(r.pallets)}</span><span class="pill">ISOS: ${esc(r.isos)}</span><span class="pill">LPN: ${esc(r.lpn)}</span>${r.palletsIso ? `<div class="entry-meta">Pallets por ISO: ${Object.keys(r.palletsIso).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3))).map(k => 'ISO ' + esc(k.slice(3)) + ': ' + esc(r.palletsIso[k])).join(' · ')}</div>` : ''}
       <div class="thumbs">${Object.keys(r.fotos || {}).map(k => `<div class="thumb"><img class="loading" data-pid="${esc(r.fotos[k])}" alt="${esc(slotMeta(k).short)}"><span>${esc(slotMeta(k).short)}</span></div>`).join('')}</div>
     </div>`).join('');
   document.querySelectorAll('#log img[data-pid]').forEach(img => {
@@ -1497,12 +1555,14 @@ $('exportBtn1').addEventListener('click', async () => {
   try {
     const rows = [];
     const keySet = new Set(); list.forEach(r => Object.keys(r.fotos || {}).forEach(k => keySet.add(k)));
-    const order = k => { const m = /^iso(\d+)_lado([A-D])$/.exec(k); if (m) return [1, +m[1], m[2]]; const m2 = /^lado([A-D])$/.exec(k); if (m2) return [0, 0, m2[1]]; return [2, k === 'docRecepcion' ? 0 : 1, '']; };
+    const order = k => { const mp = /^iso(\d+)_p(\d+)_lado([A-D])$/.exec(k); if (mp) return [1, +mp[1] * 1000 + +mp[2], mp[3]]; const m = /^iso(\d+)_lado([A-D])$/.exec(k); if (m) return [1, +m[1] * 1000, m[2]]; const m2 = /^lado([A-D])$/.exec(k); if (m2) return [0, 0, m2[1]]; return [2, k === 'docRecepcion' ? 0 : 1, '']; };
     const exportKeys = [...keySet].sort((a, b) => { const x = order(a), y = order(b); return x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); });
+    const maxIso = list.reduce((m, r) => Math.max(m, Object.keys(r.palletsIso || {}).length), 0);
     for (let i = 0; i < list.length; i++) {
       setStatus(st, 'Preparando fotos... ' + (i + 1) + '/' + list.length);
       const r = list[i];
       const row = { fecha: fmtTs(r.ts), ruta: r.ruta, conductor: r.conductor, pallets: r.pallets, isos: r.isos, lpn: r.lpn };
+      for (let n = 1; n <= maxIso; n++) row['piso' + n] = r.palletsIso ? r.palletsIso['iso' + n] : '';
       const keys = exportKeys;
       const urls = await Promise.all(keys.map(k => (r.fotos || {})[k] ? getPhoto(r.fotos[k]) : null));
       keys.forEach((k, n) => { row[k] = ''; if (urls[n]) row[k + '_dataUrl'] = urls[n]; });
@@ -1512,7 +1572,8 @@ $('exportBtn1').addEventListener('click', async () => {
       { key: 'fecha', header: 'Fecha y hora', width: 20 }, { key: 'ruta', header: 'Número de ruta', width: 16 },
       { key: 'conductor', header: 'Nombre de conductor', width: 24 },
       { key: 'pallets', header: 'Pallets cargados', width: 14, type: 'number' }, { key: 'isos', header: 'Cantidad de ISOS', width: 14, type: 'number' }, { key: 'lpn', header: 'Total LPN', width: 12, type: 'number' }
-    ].concat(exportKeys.map(k => ({ key: k, header: slotMeta(k).label, width: 17 })));
+    ].concat(Array.from({ length: maxIso }, (_, n) => ({ key: 'piso' + (n + 1), header: 'Pallets ISO ' + (n + 1), width: 13, type: 'number' })))
+     .concat(exportKeys.map(k => ({ key: k, header: slotMeta(k).label, width: 17 })));
     const bytes = XlsxBuilder.build([{ name: 'Control de despacho', columns, rows, imageKeys: exportKeys }], 'Projects');
     download(bytes, 'control-despacho-' + todayIso() + '.xlsx');
     setStatus(st, 'Excel generado (' + rows.length + ' despachos).', 'ok');
