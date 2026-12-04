@@ -53,6 +53,12 @@
   .photo-slot.wide{grid-column:span 2;}
   .iso-photos{grid-column:span 2;}
   .ps-sub{grid-column:span 2;font-size:11px;color:var(--ink-soft);margin-top:2px;}
+  .date-filter{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-bottom:10px;}
+  .date-filter label{margin-bottom:4px;}
+  .date-filter input{padding:9px 8px;font-size:15px;}
+  .date-filter .btn-secondary{padding:10px 10px;}
+  .iso-num{grid-column:span 2;}
+  .iso-num.missing input{border-color:var(--warn);}
   .iso-pallets{grid-column:span 2;display:flex;align-items:center;gap:10px;margin:2px 0 2px;}
   .iso-pallets label{margin:0;flex:1;}
   .iso-pallets input{width:110px;flex:none;}
@@ -139,7 +145,7 @@
     <h1 id="hTitle">Control de despacho</h1>
     <p>Despacho · Registro y control</p>
     <p class="shared-note" id="syncNote">Datos compartidos con todo el equipo</p>
-    <p class="shared-note">v2026-12-01-espacio</p>
+    <p class="shared-note">v2026-12-04-filtro-fecha-iso</p>
     <div class="space-alert" id="spaceAlert"></div>
   </header>
   <nav class="tabs">
@@ -188,8 +194,13 @@
 
     <div class="log-header"><h2>Despachos registrados</h2><span class="log-count" id="logCount">0</span></div>
     <div class="search-box">
-      <input type="text" id="searchInput" placeholder="Buscar por ruta o conductor...">
+      <input type="text" id="searchInput" placeholder="Buscar por ruta, conductor o N° de ISO...">
       <button type="button" id="searchClear" style="display:none;">✕</button>
+    </div>
+    <div class="date-filter">
+      <div><label for="fDesde">Desde</label><input type="date" id="fDesde"></div>
+      <div><label for="fHasta">Hasta</label><input type="date" id="fHasta"></div>
+      <button type="button" class="btn-secondary" id="fLimpiar">Todo</button>
     </div>
     <button type="button" class="btn-export" id="exportBtn1">📊 Exportar a Excel (con fotos)</button>
     <div class="scan-status" id="exportStatus1"></div>
@@ -252,6 +263,11 @@
     </div>
 
     <div class="log-header"><h2>Resúmenes guardados</h2><span class="log-count" id="resCount">0</span></div>
+    <div class="date-filter">
+      <div><label for="rDesde">Desde</label><input type="date" id="rDesde"></div>
+      <div><label for="rHasta">Hasta</label><input type="date" id="rHasta"></div>
+      <button type="button" class="btn-secondary" id="rLimpiar">Todo</button>
+    </div>
     <button type="button" class="btn-export" id="exportBtn2">📊 Exportar a Excel</button>
     <div class="scan-status" id="exportStatus2"></div>
     <div id="resLog"></div>
@@ -1297,7 +1313,11 @@ function renderSlots() {
   if (raw > MAX_ISOS) html += `<div class="hint bad" style="grid-column:span 2;">Máximo ${MAX_ISOS} ISOS por despacho. Divide el despacho en dos registros.</div>`;
   for (let i = 1; i <= n; i++) {
     const v = palletsIso['iso' + i];
+    const nv = isoNums['iso' + i];
     html += `<div class="ps-group">ISO ${i} de ${n}</div>
+      <div class="field iso-num${nv ? '' : ' missing'}"><label for="in${i}">Núm de ISO ${i} <span class="req">*</span></label>
+        <div class="input-btn"><input type="text" id="in${i}" data-in="${i}" placeholder="Número de ISO" autocomplete="off" value="${esc(nv || '')}">
+        <button type="button" class="btn-secondary" data-scaniso="${i}" title="Leer QR">📷</button></div></div>
       <div class="iso-pallets${v === undefined || v === '' ? ' missing' : ''}"><label for="pi${i}">Pallets de la ISO ${i} <span class="req">*</span></label>
       <input type="number" id="pi${i}" data-pi="${i}" inputmode="numeric" min="1" step="1" placeholder="0" value="${esc(v == null ? '' : v)}"></div>
       <div class="photo-grid iso-photos" id="isoPh${i}">${isoPhotosHtml(i)}</div>`;
@@ -1309,6 +1329,7 @@ function renderSlots() {
 }
 // Pallets por ISO (el total "Pallets" sigue siendo manual; solo se avisa si no cuadra)
 let palletsIso = {};   // 'iso1' -> '3'
+let isoNums = {};      // 'iso1' -> número de orden ISO
 function palletsIsoSum() { let t = 0; for (let i = 1; i <= isosCount(); i++) t += Number(palletsIso['iso' + i] || 0); return t; }
 function checkPalletsSum() {
   const el = $('palletsCheck'); if (!el) return;
@@ -1320,12 +1341,16 @@ function checkPalletsSum() {
   else { el.textContent = 'Suma de pallets por ISO: ' + sum + (filled < n ? ' (faltan ' + (n - filled) + ' ISO)' : ' ✓'); el.className = 'hint'; }
 }
 $('photoGrid').addEventListener('input', e => {
+  const ni = e.target.dataset && e.target.dataset.in;
+  if (ni) { isoNums['iso' + ni] = e.target.value.trim(); e.target.closest('.iso-num').classList.toggle('missing', !isoNums['iso' + ni]); saveDraft(); return; }
   const i = e.target.dataset && e.target.dataset.pi; if (!i) return;
   palletsIso['iso' + i] = e.target.value.trim();
   e.target.parentElement.classList.toggle('missing', !palletsIso['iso' + i]);
   renderIsoPhotos(i); checkPalletsSum(); saveDraft();
 });
 $('photoGrid').addEventListener('click', e => {
+  const sq = e.target.closest('[data-scaniso]');
+  if (sq) { const i = sq.dataset.scaniso; openScanner('Leer QR de la ISO ' + i, t => { isoNums['iso' + i] = t; const el = $('in' + i); if (el) { el.value = t; el.closest('.iso-num').classList.remove('missing'); } saveDraft(); }); return; }
   const b = e.target.closest('.photo-slot'); if (!b) return;
   currentSlot = b.dataset.key; $('fotoInput').value = ''; $('fotoInput').click();
 });
@@ -1339,7 +1364,7 @@ $('fotoInput').addEventListener('change', async () => {
 const DRAFT_KEY = 'projects-draft';
 const DRAFT_FIELDS = ['ruta', 'conductor', 'pallets', 'isos', 'lpn'];
 function saveDraft() {
-  const t = {}; DRAFT_FIELDS.forEach(k => t[k] = $(k).value); t.palletsIso = palletsIso;
+  const t = {}; DRAFT_FIELDS.forEach(k => t[k] = $(k).value); t.palletsIso = palletsIso; t.isoNums = isoNums;
   DB.set('draft-text', t).catch(() => {});
 }
 function saveDraftFotos() { DB.set('draft-fotos', fotos).catch(() => {}); }
@@ -1355,6 +1380,7 @@ async function restoreDraft() {
   }
   if (t) DRAFT_FIELDS.forEach(k => { if (!$(k).value && t[k]) $(k).value = t[k]; });
   if (t && t.palletsIso) palletsIso = Object.assign({}, t.palletsIso, palletsIso);
+  if (t && t.isoNums) isoNums = Object.assign({}, t.isoNums, isoNums);
   fotos = Object.assign({}, f || {}, fotos);
 }
 ['ruta', 'conductor', 'pallets', 'isos', 'lpn'].forEach(id => $(id).addEventListener('input', saveDraft));
@@ -1379,8 +1405,13 @@ $('saveBtn').addEventListener('click', () => {
   }
   if (Number(nums[1]) > MAX_ISOS) return setStatus(st, 'Máximo ' + MAX_ISOS + ' ISOS por despacho. Divide el despacho en dos registros.', 'err');
   if (!isosCount()) return setStatus(st, 'La cantidad de ISOS debe ser al menos 1 (se pide un juego de fotos por ISO).', 'err');
-  const nIsos = isosCount(), pIso = {};
+  const nIsos = isosCount(), pIso = {}, nIso = {}, seenIso = {};
   for (let i = 1; i <= nIsos; i++) {
+    const num = (isoNums['iso' + i] || '').trim();
+    if (!num) return setStatus(st, 'Falta el número de la ISO ' + i + '.', 'err');
+    const key = num.toUpperCase().replace(/\s+/g, '');
+    if (seenIso[key]) return setStatus(st, 'El número de ISO ' + num + ' está repetido (ISO ' + seenIso[key] + ' e ISO ' + i + ').', 'err');
+    seenIso[key] = i; nIso['iso' + i] = num;
     const v = (palletsIso['iso' + i] || '').toString().trim();
     if (v === '' || !Number.isInteger(Number(v)) || Number(v) < 1) return setStatus(st, 'Falta o está mal la cantidad de pallets de la ISO ' + i + ' (número entero, mínimo 1).', 'err');
     if (Number(v) > MAX_PALLETS_ISO) return setStatus(st, 'Máximo ' + MAX_PALLETS_ISO + ' pallets por ISO (revisa la ISO ' + i + ').', 'err');
@@ -1391,7 +1422,7 @@ $('saveBtn').addEventListener('click', () => {
   if (missing.length) return setStatus(st, 'Faltan ' + missing.length + ' foto(s): ' + missing.slice(0, 6).join(', ') + (missing.length > 6 ? '…' : '') + '.', 'err');
 
   const id = newId('desp');
-  const rec = { id, ts: new Date().toISOString(), ruta, conductor, pallets: Number(nums[0]), isos: Number(nums[1]), lpn: Number(nums[2]), palletsIso: pIso, fotos: {}, bytes: 1500 + slots.reduce((a, s) => a + String(fotos[s.key] || '').length, 0) };
+  const rec = { id, ts: new Date().toISOString(), ruta, conductor, pallets: Number(nums[0]), isos: Number(nums[1]), lpn: Number(nums[2]), palletsIso: pIso, isoNums: nIso, fotos: {}, bytes: 1500 + slots.reduce((a, s) => a + String(fotos[s.key] || '').length, 0) };
   slots.forEach(s => {
     const pid = id + '-' + s.key;
     rec.fotos[s.key] = pid; cachePhoto(pid, fotos[s.key]);
@@ -1399,20 +1430,26 @@ $('saveBtn').addEventListener('click', () => {
   });
   despachos[id] = rec; lsSet('projects-despachos', despachos);
   enqueue({ method: 'PUT', path: '/despachos/' + id, body: rec });
-  fotos = {}; palletsIso = {}; DRAFT_FIELDS.forEach(k => $(k).value = '');
+  fotos = {}; palletsIso = {}; isoNums = {}; DRAFT_FIELDS.forEach(k => $(k).value = '');
   clearDraft();
   renderSlots(); renderLog(); updateSyncNote(); renderSpace();
   setStatus(st, 'Despacho guardado.', 'ok');
 });
 
+function localDay(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function inRange(day, desde, hasta) { return (!desde || day >= desde) && (!hasta || day <= hasta); }
+function filteredDespachos() {
+  const q = searchTerm.toLowerCase(), de = $('fDesde').value, ha = $('fHasta').value;
+  return sortedDespachos().filter(r => inRange(localDay(r.ts), de, ha) && (!q || (r.ruta + ' ' + r.conductor + ' ' + Object.values(r.isoNums || {}).join(' ')).toLowerCase().includes(q)));
+}
 function sortedDespachos() { return Object.values(despachos).filter(r => !deletedIds.has(r.id)).sort((a, b) => (b.ts || '').localeCompare(a.ts || '')); }
 let searchTerm = '';
 function renderLog() {
   const all = sortedDespachos();
   const q = searchTerm.toLowerCase();
-  const list = q ? all.filter(r => (r.ruta + ' ' + r.conductor).toLowerCase().includes(q)) : all;
-  $('logCount').textContent = q ? list.length + ' de ' + all.length : String(all.length);
-  if (!list.length) { $('log').innerHTML = `<div class="empty">${all.length ? 'Sin resultados.' : 'Aún no hay despachos registrados.'}</div>`; return; }
+  const list = filteredDespachos();
+  $('logCount').textContent = (q || $('fDesde').value || $('fHasta').value) ? list.length + ' de ' + all.length : String(all.length);
+  if (!list.length) { $('log').innerHTML = `<div class="empty">${all.length ? 'Sin resultados para ese filtro.' : 'Aún no hay despachos registrados.'}</div>`; return; }
   $('log').innerHTML = list.map(r => `
     <div class="entry" data-id="${esc(r.id)}">
       <div class="entry-top">
@@ -1420,7 +1457,7 @@ function renderLog() {
         <button class="del-btn" data-del="${esc(r.id)}">Eliminar</button>
       </div>
       <div class="entry-meta">🚚 ${esc(r.conductor)}</div>
-      <span class="pill">Pallets: ${esc(r.pallets)}</span><span class="pill">ISOS: ${esc(r.isos)}</span><span class="pill">LPN: ${esc(r.lpn)}</span>${r.palletsIso ? `<div class="entry-meta">Pallets por ISO: ${Object.keys(r.palletsIso).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3))).map(k => 'ISO ' + esc(k.slice(3)) + ': ' + esc(r.palletsIso[k])).join(' · ')}</div>` : ''}
+      <span class="pill">Pallets: ${esc(r.pallets)}</span><span class="pill">ISOS: ${esc(r.isos)}</span><span class="pill">LPN: ${esc(r.lpn)}</span>${r.palletsIso ? `<div class="entry-meta">${Object.keys(r.palletsIso).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3))).map(k => 'ISO ' + esc(k.slice(3)) + (r.isoNums && r.isoNums[k] ? ' (<b>' + esc(r.isoNums[k]) + '</b>)' : '') + ': ' + esc(r.palletsIso[k]) + ' pallets').join('<br>')}</div>` : ''}
       ${photosBlock(r)}
     </div>`).join('');
   openThumbs.forEach(id => loadThumbs(id));
@@ -1452,6 +1489,10 @@ $('log').addEventListener('click', e => {
   renderLog();
 });
 $('searchInput').addEventListener('input', e => { searchTerm = e.target.value.trim(); $('searchClear').style.display = searchTerm ? '' : 'none'; renderLog(); });
+['fDesde', 'fHasta'].forEach(id => $(id).addEventListener('input', renderLog));
+$('fLimpiar').addEventListener('click', () => { $('fDesde').value = ''; $('fHasta').value = ''; renderLog(); });
+['rDesde', 'rHasta'].forEach(id => $(id).addEventListener('input', renderRes));
+$('rLimpiar').addEventListener('click', () => { $('rDesde').value = ''; $('rHasta').value = ''; renderRes(); });
 $('searchClear').addEventListener('click', () => { $('searchInput').value = ''; searchTerm = ''; $('searchClear').style.display = 'none'; renderLog(); });
 
 // ═════════════════ PESTAÑA 2 — ISOS del día ═════════════════
@@ -1541,10 +1582,12 @@ $('saveResBtn').addEventListener('click', () => {
 function resTotals(r) {
   return { isos: r.items.length, unidades: r.items.reduce((a, x) => a + Number(x.unidades || 0), 0), rm: r.items.filter(x => x.tipos.includes('Rm')).length, rx: r.items.filter(x => x.tipos.includes('Rx')).length };
 }
+function resDates() { const de = $('rDesde').value, ha = $('rHasta').value; return Object.keys(resumenes).filter(d => inRange(d, de, ha)).sort(); }
 function renderRes() {
-  const dates = Object.keys(resumenes).sort().reverse();
-  $('resCount').textContent = dates.length;
-  if (!dates.length) { $('resLog').innerHTML = '<div class="empty">Aún no hay resúmenes guardados.</div>'; return; }
+  const dates = resDates().reverse();
+  const totalRes = Object.keys(resumenes).length, filt = $('rDesde').value || $('rHasta').value;
+  $('resCount').textContent = filt ? dates.length + ' de ' + totalRes : String(totalRes);
+  if (!dates.length) { $('resLog').innerHTML = `<div class="empty">${totalRes ? 'No hay resúmenes en esas fechas.' : 'Aún no hay resúmenes guardados.'}</div>`; return; }
   $('resLog').innerHTML = dates.map(d => {
     const r = resumenes[d], t = resTotals(r);
     return `<div class="entry">
@@ -1613,7 +1656,7 @@ async function buildDespachosExcel(list, st, strict) {
     const r = list[i];
     const row = { fecha: fmtTs(r.ts), ruta: r.ruta, conductor: r.conductor, pallets: r.pallets, isos: r.isos, lpn: r.lpn,
       estado: r.eliminado ? 'Eliminado' : 'Activo', fotosEst: r.fotosArchivadas ? 'Archivadas ' + fmtTs(r.archivadoTs).slice(0, 10) : 'En Firebase' };
-    for (let n = 1; n <= maxIso; n++) row['piso' + n] = r.palletsIso ? r.palletsIso['iso' + n] : '';
+    for (let n = 1; n <= maxIso; n++) { row['niso' + n] = r.isoNums ? (r.isoNums['iso' + n] || '') : ''; row['piso' + n] = r.palletsIso ? r.palletsIso['iso' + n] : ''; }
     const fk = r.fotosArchivadas ? {} : (r.fotos || {});
     const urls = await Promise.all(exportKeys.map(k => fk[k] ? (strict ? getPhotoStrict(fk[k]) : getPhoto(fk[k])) : null));
     exportKeys.forEach((k, n) => { row[k] = ''; if (urls[n]) { row[k + '_dataUrl'] = urls[n]; fotosOk++; } else if (fk[k]) fotosNo++; });
@@ -1623,7 +1666,7 @@ async function buildDespachosExcel(list, st, strict) {
     { key: 'fecha', header: 'Fecha y hora', width: 20 }, { key: 'ruta', header: 'Número de ruta', width: 16 },
     { key: 'conductor', header: 'Nombre de conductor', width: 24 },
     { key: 'pallets', header: 'Pallets cargados', width: 14, type: 'number' }, { key: 'isos', header: 'Cantidad de ISOS', width: 14, type: 'number' }, { key: 'lpn', header: 'Total LPN', width: 12, type: 'number' }
-  ].concat(Array.from({ length: maxIso }, (_, n) => ({ key: 'piso' + (n + 1), header: 'Pallets ISO ' + (n + 1), width: 13, type: 'number' })))
+  ].concat(Array.from({ length: maxIso }, (_, n) => [{ key: 'niso' + (n + 1), header: 'N° ISO ' + (n + 1), width: 16 }, { key: 'piso' + (n + 1), header: 'Pallets ISO ' + (n + 1), width: 13, type: 'number' }]).flat())
    .concat(strict ? [{ key: 'estado', header: 'Estado', width: 11 }] : [])
    .concat([{ key: 'fotosEst', header: 'Fotos', width: 20 }])
    .concat(exportKeys.map(k => ({ key: k, header: slotMeta(k).label, width: 17 })));
@@ -1632,12 +1675,13 @@ async function buildDespachosExcel(list, st, strict) {
 }
 $('exportBtn1').addEventListener('click', async () => {
   const st = $('exportStatus1'), btn = $('exportBtn1');
-  const list = sortedDespachos().slice().reverse();
-  if (!list.length) return setStatus(st, 'No hay despachos para exportar.', 'err');
+  const list = filteredDespachos().slice().reverse();
+  if (!list.length) return setStatus(st, 'No hay despachos para exportar' + ($('fDesde').value || $('fHasta').value || searchTerm ? ' con ese filtro.' : '.'), 'err');
   btn.disabled = true;
   try {
     const out = await buildDespachosExcel(list, st, false);
-    download(out.bytes, 'control-despacho-' + todayIso() + '.xlsx');
+    const de = $('fDesde').value, ha = $('fHasta').value;
+    download(out.bytes, 'control-despacho-' + (de || ha ? (de || 'inicio') + '_a_' + (ha || 'hoy') : todayIso()) + '.xlsx');
     setStatus(st, 'Excel generado (' + out.rows + ' despachos).', 'ok');
   } catch (e) { setStatus(st, 'No se pudo generar el Excel: ' + e.message, 'err'); }
   btn.disabled = false;
@@ -1734,7 +1778,7 @@ $('freeBtn').addEventListener('click', async () => {
 
 $('exportBtn2').addEventListener('click', () => {
   const st = $('exportStatus2');
-  const dates = Object.keys(resumenes).sort();
+  const dates = resDates();
   if (!dates.length) return setStatus(st, 'No hay resúmenes para exportar.', 'err');
   try {
     const detail = [], summary = [];
