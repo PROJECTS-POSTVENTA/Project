@@ -53,11 +53,15 @@
   .photo-slot.wide{grid-column:span 2;}
   .iso-photos{grid-column:span 2;}
   .ps-sub{grid-column:span 2;font-size:11px;color:var(--ink-soft);margin-top:2px;}
+  .iso-filter{position:relative;margin-bottom:14px;}
+  .iso-filter input{font-size:15px;padding-right:36px;}
+  .iso-filter button{position:absolute;right:8px;bottom:6px;background:none;color:var(--ink-soft);font-size:14px;padding:4px 6px;}
   .date-filter{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-bottom:10px;}
   .date-filter label{margin-bottom:4px;}
   .date-filter input{padding:9px 8px;font-size:15px;}
   .date-filter .btn-secondary{padding:10px 10px;}
   .iso-num{grid-column:span 2;}
+  b.hl{background:var(--ikea-yellow);padding:0 3px;}
   .iso-num.missing input{border-color:var(--warn);}
   .iso-pallets{grid-column:span 2;display:flex;align-items:center;gap:10px;margin:2px 0 2px;}
   .iso-pallets label{margin:0;flex:1;}
@@ -145,7 +149,7 @@
     <h1 id="hTitle">Control de despacho</h1>
     <p>Despacho · Registro y control</p>
     <p class="shared-note" id="syncNote">Datos compartidos con todo el equipo</p>
-    <p class="shared-note">v2026-12-04-filtro-fecha-iso</p>
+    <p class="shared-note">v2026-12-04-filtro-iso</p>
     <div class="space-alert" id="spaceAlert"></div>
   </header>
   <nav class="tabs">
@@ -194,7 +198,7 @@
 
     <div class="log-header"><h2>Despachos registrados</h2><span class="log-count" id="logCount">0</span></div>
     <div class="search-box">
-      <input type="text" id="searchInput" placeholder="Buscar por ruta, conductor o N° de ISO...">
+      <input type="text" id="searchInput" placeholder="Buscar por ruta o conductor...">
       <button type="button" id="searchClear" style="display:none;">✕</button>
     </div>
     <div class="date-filter">
@@ -202,6 +206,7 @@
       <div><label for="fHasta">Hasta</label><input type="date" id="fHasta"></div>
       <button type="button" class="btn-secondary" id="fLimpiar">Todo</button>
     </div>
+    <div class="iso-filter"><label for="fIso">Filtrar por N° de ISO</label><input type="text" id="fIso" placeholder="Ej: 1959608" autocomplete="off" inputmode="text"><button type="button" id="fIsoClear" style="display:none;">✕</button></div>
     <button type="button" class="btn-export" id="exportBtn1">📊 Exportar a Excel (con fotos)</button>
     <div class="scan-status" id="exportStatus1"></div>
     <div class="form-card space-card">
@@ -268,6 +273,7 @@
       <div><label for="rHasta">Hasta</label><input type="date" id="rHasta"></div>
       <button type="button" class="btn-secondary" id="rLimpiar">Todo</button>
     </div>
+    <div class="iso-filter"><label for="rIso">Filtrar por N° de ISO</label><input type="text" id="rIso" placeholder="Ej: 1959608" autocomplete="off"><button type="button" id="rIsoClear" style="display:none;">✕</button></div>
     <button type="button" class="btn-export" id="exportBtn2">📊 Exportar a Excel</button>
     <div class="scan-status" id="exportStatus2"></div>
     <div id="resLog"></div>
@@ -1438,9 +1444,14 @@ $('saveBtn').addEventListener('click', () => {
 
 function localDay(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function inRange(day, desde, hasta) { return (!desde || day >= desde) && (!hasta || day <= hasta); }
+// N° de ISO: se compara sin espacios ni mayúsculas, y basta con una parte ("1959608" encuentra "ISO1959608")
+function isoNorm(s) { return String(s || '').toUpperCase().replace(/\s+/g, ''); }
+function isoMatch(v, q) { return !q || isoNorm(v).includes(isoNorm(q)); }
 function filteredDespachos() {
-  const q = searchTerm.toLowerCase(), de = $('fDesde').value, ha = $('fHasta').value;
-  return sortedDespachos().filter(r => inRange(localDay(r.ts), de, ha) && (!q || (r.ruta + ' ' + r.conductor + ' ' + Object.values(r.isoNums || {}).join(' ')).toLowerCase().includes(q)));
+  const q = searchTerm.toLowerCase(), de = $('fDesde').value, ha = $('fHasta').value, iq = $('fIso').value.trim();
+  return sortedDespachos().filter(r => inRange(localDay(r.ts), de, ha)
+    && (!iq || Object.values(r.isoNums || {}).some(v => isoMatch(v, iq)))
+    && (!q || (r.ruta + ' ' + r.conductor).toLowerCase().includes(q)));
 }
 function sortedDespachos() { return Object.values(despachos).filter(r => !deletedIds.has(r.id)).sort((a, b) => (b.ts || '').localeCompare(a.ts || '')); }
 let searchTerm = '';
@@ -1448,7 +1459,7 @@ function renderLog() {
   const all = sortedDespachos();
   const q = searchTerm.toLowerCase();
   const list = filteredDespachos();
-  $('logCount').textContent = (q || $('fDesde').value || $('fHasta').value) ? list.length + ' de ' + all.length : String(all.length);
+  $('logCount').textContent = (q || $('fDesde').value || $('fHasta').value || $('fIso').value.trim()) ? list.length + ' de ' + all.length : String(all.length);
   if (!list.length) { $('log').innerHTML = `<div class="empty">${all.length ? 'Sin resultados para ese filtro.' : 'Aún no hay despachos registrados.'}</div>`; return; }
   $('log').innerHTML = list.map(r => `
     <div class="entry" data-id="${esc(r.id)}">
@@ -1457,7 +1468,7 @@ function renderLog() {
         <button class="del-btn" data-del="${esc(r.id)}">Eliminar</button>
       </div>
       <div class="entry-meta">🚚 ${esc(r.conductor)}</div>
-      <span class="pill">Pallets: ${esc(r.pallets)}</span><span class="pill">ISOS: ${esc(r.isos)}</span><span class="pill">LPN: ${esc(r.lpn)}</span>${r.palletsIso ? `<div class="entry-meta">${Object.keys(r.palletsIso).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3))).map(k => 'ISO ' + esc(k.slice(3)) + (r.isoNums && r.isoNums[k] ? ' (<b>' + esc(r.isoNums[k]) + '</b>)' : '') + ': ' + esc(r.palletsIso[k]) + ' pallets').join('<br>')}</div>` : ''}
+      <span class="pill">Pallets: ${esc(r.pallets)}</span><span class="pill">ISOS: ${esc(r.isos)}</span><span class="pill">LPN: ${esc(r.lpn)}</span>${r.palletsIso ? `<div class="entry-meta">${Object.keys(r.palletsIso).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3))).map(k => 'ISO ' + esc(k.slice(3)) + (r.isoNums && r.isoNums[k] ? ' (<b' + ($('fIso').value.trim() && isoMatch(r.isoNums[k], $('fIso').value.trim()) ? ' class="hl"' : '') + '>' + esc(r.isoNums[k]) + '</b>)' : '') + ': ' + esc(r.palletsIso[k]) + ' pallets').join('<br>')}</div>` : ''}
       ${photosBlock(r)}
     </div>`).join('');
   openThumbs.forEach(id => loadThumbs(id));
@@ -1492,6 +1503,10 @@ $('searchInput').addEventListener('input', e => { searchTerm = e.target.value.tr
 ['fDesde', 'fHasta'].forEach(id => $(id).addEventListener('input', renderLog));
 $('fLimpiar').addEventListener('click', () => { $('fDesde').value = ''; $('fHasta').value = ''; renderLog(); });
 ['rDesde', 'rHasta'].forEach(id => $(id).addEventListener('input', renderRes));
+$('fIso').addEventListener('input', () => { $('fIsoClear').style.display = $('fIso').value ? '' : 'none'; renderLog(); });
+$('fIsoClear').addEventListener('click', () => { $('fIso').value = ''; $('fIsoClear').style.display = 'none'; renderLog(); });
+$('rIso').addEventListener('input', () => { $('rIsoClear').style.display = $('rIso').value ? '' : 'none'; renderRes(); });
+$('rIsoClear').addEventListener('click', () => { $('rIso').value = ''; $('rIsoClear').style.display = 'none'; renderRes(); });
 $('rLimpiar').addEventListener('click', () => { $('rDesde').value = ''; $('rHasta').value = ''; renderRes(); });
 $('searchClear').addEventListener('click', () => { $('searchInput').value = ''; searchTerm = ''; $('searchClear').style.display = 'none'; renderLog(); });
 
@@ -1582,19 +1597,23 @@ $('saveResBtn').addEventListener('click', () => {
 function resTotals(r) {
   return { isos: r.items.length, unidades: r.items.reduce((a, x) => a + Number(x.unidades || 0), 0), rm: r.items.filter(x => x.tipos.includes('Rm')).length, rx: r.items.filter(x => x.tipos.includes('Rx')).length };
 }
-function resDates() { const de = $('rDesde').value, ha = $('rHasta').value; return Object.keys(resumenes).filter(d => inRange(d, de, ha)).sort(); }
+function resView(d) {   // resumen con solo las ISOS que calzan con el filtro
+  const r = resumenes[d], iq = $('rIso').value.trim();
+  return iq ? Object.assign({}, r, { items: r.items.filter(x => isoMatch(x.iso, iq)) }) : r;
+}
+function resDates() { const de = $('rDesde').value, ha = $('rHasta').value; return Object.keys(resumenes).filter(d => inRange(d, de, ha) && resView(d).items.length).sort(); }
 function renderRes() {
   const dates = resDates().reverse();
-  const totalRes = Object.keys(resumenes).length, filt = $('rDesde').value || $('rHasta').value;
+  const totalRes = Object.keys(resumenes).length, filt = $('rDesde').value || $('rHasta').value || $('rIso').value.trim();
   $('resCount').textContent = filt ? dates.length + ' de ' + totalRes : String(totalRes);
-  if (!dates.length) { $('resLog').innerHTML = `<div class="empty">${totalRes ? 'No hay resúmenes en esas fechas.' : 'Aún no hay resúmenes guardados.'}</div>`; return; }
+  if (!dates.length) { $('resLog').innerHTML = `<div class="empty">${totalRes ? 'No hay resúmenes con ese filtro.' : 'Aún no hay resúmenes guardados.'}</div>`; return; }
   $('resLog').innerHTML = dates.map(d => {
-    const r = resumenes[d], t = resTotals(r);
+    const r = resView(d), t = resTotals(r), iq = $('rIso').value.trim();
     return `<div class="entry">
       <div class="entry-top"><div><div class="entry-num">${esc(fmtDateIso(d))}</div><div class="entry-date">Actualizado ${esc(fmtTs(r.updated))}</div></div>
       <button class="del-btn" data-rdel="${esc(d)}">Eliminar</button></div>
       <span class="pill">ISOS: ${t.isos}</span><span class="pill ok">Unidades: ${t.unidades}</span><span class="pill">Rm: ${t.rm}</span><span class="pill">Rx: ${t.rx}</span>
-      <details class="sum"><summary>Ver detalle</summary>
+      <details class="sum"${iq ? ' open' : ''}><summary>Ver detalle${iq ? ' (filtrado por ISO)' : ''}</summary>
         ${r.items.map((x, i) => `<div class="work-item"><div class="work-n">${i + 1}</div><div class="work-main"><div class="work-iso">${esc(x.iso)}</div><div class="work-sub">${esc(x.tipos.join(' + '))} · ${esc(x.unidades)} unidades</div></div></div>`).join('')}
       </details></div>`;
   }).join('');
@@ -1676,12 +1695,13 @@ async function buildDespachosExcel(list, st, strict) {
 $('exportBtn1').addEventListener('click', async () => {
   const st = $('exportStatus1'), btn = $('exportBtn1');
   const list = filteredDespachos().slice().reverse();
-  if (!list.length) return setStatus(st, 'No hay despachos para exportar' + ($('fDesde').value || $('fHasta').value || searchTerm ? ' con ese filtro.' : '.'), 'err');
+  if (!list.length) return setStatus(st, 'No hay despachos para exportar' + ($('fDesde').value || $('fHasta').value || searchTerm || $('fIso').value.trim() ? ' con ese filtro.' : '.'), 'err');
   btn.disabled = true;
   try {
     const out = await buildDespachosExcel(list, st, false);
     const de = $('fDesde').value, ha = $('fHasta').value;
-    download(out.bytes, 'control-despacho-' + (de || ha ? (de || 'inicio') + '_a_' + (ha || 'hoy') : todayIso()) + '.xlsx');
+    const iq = isoNorm($('fIso').value).replace(/[^A-Z0-9-]/g, '');
+    download(out.bytes, 'control-despacho-' + (iq ? iq + '-' : '') + (de || ha ? (de || 'inicio') + '_a_' + (ha || 'hoy') : todayIso()) + '.xlsx');
     setStatus(st, 'Excel generado (' + out.rows + ' despachos).', 'ok');
   } catch (e) { setStatus(st, 'No se pudo generar el Excel: ' + e.message, 'err'); }
   btn.disabled = false;
@@ -1783,7 +1803,7 @@ $('exportBtn2').addEventListener('click', () => {
   try {
     const detail = [], summary = [];
     dates.forEach(d => {
-      const r = resumenes[d], t = resTotals(r);
+      const r = resView(d), t = resTotals(r);
       summary.push({ fecha: fmtDateIso(d), isos: t.isos, unidades: t.unidades, rm: t.rm, rx: t.rx });
       r.items.forEach((x, i) => detail.push({ fecha: fmtDateIso(d), n: i + 1, iso: x.iso, tipo: x.tipos.join(' + '), unidades: x.unidades }));
     });
